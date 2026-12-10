@@ -1,0 +1,8 @@
+{
+  "appId": "com.hululu.run",
+  "appName": "HULULU RUN",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
