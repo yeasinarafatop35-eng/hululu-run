@@ -1,0 +1,2760 @@
+```html
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HULULU RUN: The Great Adventure 3D</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Tone.js for Procedural Theme Music & Sound Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Fredoka (3D Cartoon Vibe) + Hind Siliguri (Crisp Bengali) -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Core Fullscreen & Typography Styling */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b1021;
+            font-family: 'Fredoka', 'Hind Siliguri', sans-serif;
+            touch-action: none;
+        }
+
+        #game-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 3D Cartoon Game Title Text */
+        .title-3d {
+            background: linear-gradient(180deg, #fff59d 0%, #ffb300 45%, #ff6f00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0px 4px 0px #7c2d12) drop-shadow(0px 10px 20px rgba(0,0,0,0.55));
+            letter-spacing: 2px;
+        }
+
+        .subtitle-3d {
+            color: #ffffff;
+            text-shadow: 0 3px 0 #1e3a8a, 0 6px 15px rgba(0, 0, 0, 0.7);
+            letter-spacing: 3px;
+        }
+
+        /* Juicy Bubble Game Buttons */
+        .btn-game {
+            position: relative;
+            border: 3px solid rgba(255, 255, 255, 0.85);
+            border-radius: 9999px;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 12px 24px rgba(0, 0, 0, 0.3), inset 0 4px 8px rgba(255,255,255,0.45);
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .btn-game:hover {
+            transform: translateY(-2px) scale(1.03);
+        }
+
+        .btn-game:active {
+            transform: translateY(4px) scale(0.97);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-gold {
+            background: linear-gradient(180deg, #fde047 0%, #f59e0b 60%, #d97706 100%);
+            color: #451a03;
+        }
+
+        .btn-blue {
+            background: linear-gradient(180deg, #60a5fa 0%, #2563eb 60%, #1d4ed8 100%);
+            color: #ffffff;
+        }
+
+        .btn-purple {
+            background: linear-gradient(180deg, #c084fc 0%, #9333ea 60%, #6b21a8 100%);
+            color: #ffffff;
+        }
+
+        .btn-green {
+            background: linear-gradient(180deg, #4ade80 0%, #16a34a 60%, #15803d 100%);
+            color: #ffffff;
+        }
+
+        .btn-red {
+            background: linear-gradient(180deg, #f87171 0%, #dc2626 60%, #991b1b 100%);
+            color: #ffffff;
+        }
+
+        /* Cinematic 2.35:1 Letterbox Bars */
+        .cinema-bar {
+            position: fixed;
+            left: 0;
+            width: 100%;
+            height: 0;
+            background: #000000;
+            z-index: 40;
+            transition: height 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+        }
+
+        .cinema-bar.active {
+            height: 9vh;
+        }
+
+        #cinema-top { top: 0; }
+        #cinema-bottom { bottom: 0; }
+
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 2px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Animations */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(250, 204, 21, 0.5); }
+            50% { box-shadow: 0 0 32px rgba(250, 204, 21, 0.95); }
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes flashWhite {
+            0% { opacity: 0; }
+            25% { opacity: 0.9; }
+            100% { opacity: 0; }
+        }
+
+        .animate-float {
+            animation: floatSlow 3s ease-in-out infinite;
+        }
+
+        .animate-fade-up {
+            animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .flash-active {
+            animation: flashWhite 0.75s ease-out forwards;
+        }
+
+        /* Custom Scrollbar for Store & Map Cards */
+        .custom-scroll::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(250, 204, 21, 0.6);
+            border-radius: 10px;
+        }
+
+        /* Mobile Touch Pad Buttons */
+        .touch-btn {
+            background: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(6px);
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            color: white;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.1s, transform 0.1s;
+        }
+        .touch-btn:active {
+            background: rgba(250, 204, 21, 0.45);
+            transform: scale(0.92);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D WebGL Canvas Container -->
+    <div id="game-container"></div>
+
+    <!-- Screen Flash Effect (for Store Purchases & Road Unlocks) -->
+    <div id="screen-flash" class="fixed inset-0 bg-white pointer-events-none opacity-0 z-50"></div>
+
+    <!-- Cinematic Letterbox Bars -->
+    <div id="cinema-top" class="cinema-bar"></div>
+    <div id="cinema-bottom" class="cinema-bar"></div>
+
+    <!-- ========================================================= -->
+    <!-- FLOATING CLEAN-MODE RESTORE BUTTON (When HUD is Hidden)   -->
+    <!-- ========================================================= -->
+    <button id="btn-restore-hud" onclick="toggleCleanHud(false)"
+        class="hidden fixed top-3 right-3 z-50 bg-black/40 hover:bg-black/70 text-white/75 hover:text-white text-xs px-3 py-1.5 rounded-full border border-white/20 backdrop-blur transition">
+        👁️ Show UI (H)
+    </button>
+
+    <!-- ========================================================= -->
+    <!-- TOP GAMEPLAY HUD                                          -->
+    <!-- ========================================================= -->
+    <div id="gameplay-hud" class="hidden fixed top-0 left-0 right-0 z-30 p-3 sm:p-4 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+        <!-- Left Stats: Coins + World Progress -->
+        <div class="flex flex-col gap-2 pointer-events-auto">
+            <div class="flex items-center gap-2">
+                <!-- Coins Badge -->
+                <div class="glass-panel rounded-full px-3.5 py-1.5 flex items-center gap-2">
+                    <span class="text-xl leading-none">🪙</span>
+                    <span id="hud-coins" class="text-yellow-300 font-bold text-lg sm:text-xl tracking-wide">0</span>
+                </div>
+                <!-- Current World Badge -->
+                <div class="glass-panel rounded-full px-3.5 py-1.5 flex items-center gap-2">
+                    <span id="hud-world-icon" class="text-base">🌤️</span>
+                    <span id="hud-world-name" class="text-white font-semibold text-xs sm:text-sm">Starter Valley</span>
+                </div>
+                <!-- Magnet Indicator -->
+                <div id="hud-magnet" class="hidden bg-pink-600/90 border-2 border-pink-300 rounded-full px-3 py-1 text-white text-xs font-bold animate-pulse">
+                    🧲 MAGNET!
+                </div>
+            </div>
+
+            <!-- Distance / Adventure Progress Bar -->
+            <div class="glass-panel rounded-2xl px-3 py-1.5 w-52 sm:w-64">
+                <div class="flex justify-between text-[11px] text-sky-200 font-semibold mb-1">
+                    <span id="hud-scene-label">Adventure Run</span>
+                    <span id="hud-distance">0m / 500m</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-white/15">
+                    <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 rounded-full transition-all duration-200" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Controls: Audio, Director Mode, Store/Map/Pause -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <button onclick="toggleAudio()" id="btn-audio-hud" title="Music & Sound"
+                class="glass-panel hover:bg-slate-700/80 text-white w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-lg transition active:scale-90">
+                🔊
+            </button>
+            <button onclick="openDirectorModal()" title="Movie Director Tools"
+                class="glass-panel hover:bg-purple-700/80 border-purple-400/50 text-white px-3 h-10 sm:h-11 rounded-full flex items-center gap-1.5 text-xs sm:text-sm font-bold transition active:scale-90">
+                <span>🎬</span><span class="hidden sm:inline">Movie Mode</span>
+            </button>
+            <button onclick="togglePause()" id="btn-pause" title="Pause"
+                class="glass-panel hover:bg-slate-700/80 text-white w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-lg transition active:scale-90">
+                ⏸️
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- CINEMATIC LOWER-THIRD UNLOCK BANNER (Scene 4 Style)       -->
+    <!-- ========================================================= -->
+    <div id="lower-third" class="hidden fixed left-4 sm:left-8 bottom-28 sm:bottom-24 z-30 pointer-events-none">
+        <div class="bg-gradient-to-r from-amber-500/95 via-orange-500/90 to-transparent pl-4 pr-10 py-2.5 rounded-l-xl border-l-4 border-yellow-200 shadow-2xl animate-fade-up">
+            <div id="lt-tag" class="text-[11px] uppercase tracking-widest text-yellow-100 font-bold">NEW ROAD UNLOCKED</div>
+            <div id="lt-title" class="text-xl sm:text-3xl font-bold text-white drop-shadow">DESERT ROAD</div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- CINEMATIC DIALOGUE / SUBTITLE BOX (Lulu's Story Lines)    -->
+    <!-- ========================================================= -->
+    <div id="dialogue-box" class="hidden fixed left-1/2 -translate-x-1/2 bottom-12 sm:bottom-14 z-40 w-[92%] max-w-2xl pointer-events-none transition-all duration-300">
+        <div class="glass-panel rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 flex items-center gap-3 border-yellow-400/50">
+            <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-yellow-300 to-orange-500 border-2 border-white flex items-center justify-center text-2xl shrink-0 shadow-lg">
+                😄
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="text-xs font-bold text-yellow-300 uppercase tracking-wider">লু-লু (Lulu)</div>
+                <div id="dialogue-text" class="text-white text-sm sm:text-base font-semibold leading-snug"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- ON-SCREEN MOBILE TOUCH CONTROLS (Optional / Toggleable)   -->
+    <!-- ========================================================= -->
+    <div id="touch-controls" class="hidden fixed bottom-4 left-0 right-0 z-20 px-4 flex justify-between items-end pointer-events-none sm:opacity-60">
+        <div class="flex gap-2 pointer-events-auto">
+            <button onpointerdown="handleMoveLeft()" class="touch-btn w-14 h-14 text-2xl">⬅️</button>
+            <button onpointerdown="handleMoveRight()" class="touch-btn w-14 h-14 text-2xl">➡️</button>
+        </div>
+        <div class="flex gap-2 pointer-events-auto">
+            <button onpointerdown="handleSlide()" class="touch-btn w-14 h-14 text-2xl">⬇️</button>
+            <button onpointerdown="handleJump()" class="touch-btn w-14 h-14 text-2xl">⬆️</button>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MAIN MENU OVERLAY                                         -->
+    <!-- ========================================================= -->
+    <div id="menu-overlay" class="fixed inset-0 z-30 flex flex-col items-center justify-between p-5 sm:p-8 pointer-events-none">
+        <!-- Top Row: Coins & Controls -->
+        <div class="w-full max-w-5xl flex items-center justify-between pointer-events-auto">
+            <div class="glass-panel rounded-full px-4 py-2 flex items-center gap-2">
+                <span class="text-2xl">🪙</span>
+                <span id="menu-coins" class="text-yellow-300 font-bold text-xl">0</span>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="toggleAudio()" id="btn-audio-menu"
+                    class="glass-panel hover:bg-slate-700 text-white w-11 h-11 rounded-full flex items-center justify-center text-xl transition">
+                    🔊
+                </button>
+                <button onclick="openDirectorModal()"
+                    class="btn-game btn-purple px-4 py-2 text-xs sm:text-sm flex items-center gap-1.5">
+                    <span>🎬</span> <span>Movie Scenes (1-7)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Center Title Banner (Positioned Upper so Lulu is visible below!) -->
+        <div class="text-center animate-float mt-2 sm:mt-0 pointer-events-none">
+            <div class="inline-block bg-gradient-to-r from-pink-500 to-amber-500 text-white text-xs sm:text-sm font-bold px-4 py-1 rounded-full shadow-lg mb-2 tracking-widest uppercase border border-white/40">
+                3D Cinematic Adventure Game
+            </div>
+            <h1 class="title-3d text-5xl sm:text-7xl md:text-8xl font-extrabold leading-none">HULULU RUN</h1>
+            <p class="subtitle-3d text-base sm:text-2xl font-bold mt-1">THE GREAT ADVENTURE</p>
+        </div>
+
+        <!-- Bottom Action Buttons Row -->
+        <div class="w-full max-w-2xl flex flex-col items-center gap-3 pointer-events-auto mb-2">
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button onclick="startAdventureRun()" class="btn-game btn-gold px-8 py-3.5 text-lg sm:text-xl flex items-center gap-2">
+                    <span>▶️</span> <span>PLAY ADVENTURE</span>
+                </button>
+                <button onclick="openStore()" class="btn-game btn-blue px-6 py-3.5 text-base sm:text-lg flex items-center gap-2">
+                    <span>👕</span> <span>3D STORE</span>
+                </button>
+                <button onclick="openWorldMap()" class="btn-game btn-green px-6 py-3.5 text-base sm:text-lg flex items-center gap-2">
+                    <span>🗺️</span> <span>ROADS</span>
+                </button>
+            </div>
+            <div class="glass-panel rounded-full px-4 py-1.5 text-[11px] sm:text-xs text-sky-100/90 text-center">
+                🎮 Controls: Arrow Keys / WASD / Swipe • 🖱️ Drag screen to rotate 3D Camera!
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- CINEMATIC INTRO & ENDING OVERLAY (Scene 1 & Scene 7)      -->
+    <!-- ========================================================= -->
+    <div id="cinematic-overlay" class="hidden fixed inset-0 z-45 flex flex-col items-center justify-center p-6 pointer-events-none text-center">
+        <div id="cinematic-title-wrap" class="hidden animate-fade-up">
+            <h2 id="cinematic-main-text" class="title-3d text-5xl sm:text-7xl md:text-8xl font-extrabold">HULULU RUN</h2>
+            <p id="cinematic-sub-text" class="subtitle-3d text-xl sm:text-3xl font-bold mt-2">THE GREAT ADVENTURE</p>
+        </div>
+        <button id="btn-skip-cinematic" onclick="exitCinematicToMenu()"
+            class="pointer-events-auto fixed bottom-12 right-5 sm:right-8 bg-black/55 hover:bg-black/80 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-full border border-white/30 backdrop-blur transition">
+            Skip / Continue ⏭️
+        </button>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 3D STORE OVERLAY (Scene 3)                                -->
+    <!-- ========================================================= -->
+    <div id="store-overlay" class="hidden fixed inset-0 z-30 flex flex-col justify-between p-4 sm:p-6 pointer-events-none">
+        <!-- Store Header -->
+        <div class="w-full max-w-5xl mx-auto flex items-center justify-between pointer-events-auto">
+            <button onclick="closeStore()" class="btn-game btn-red px-4 py-2 text-sm flex items-center gap-1.5">
+                <span>⬅️</span> <span>Back</span>
+            </button>
+            <div class="glass-panel rounded-full px-5 py-2 text-center hidden sm:block">
+                <span class="text-yellow-300 font-bold tracking-wider">✨ HULULU 3D OUTFIT STORE ✨</span>
+            </div>
+            <div class="glass-panel rounded-full px-4 py-2 flex items-center gap-2">
+                <span class="text-xl">🪙</span>
+                <span id="store-coins" class="text-yellow-300 font-bold text-lg">0</span>
+            </div>
+        </div>
+
+        <!-- Middle Drag Hint -->
+        <div class="text-center pointer-events-none mt-auto mb-3">
+            <span class="inline-block bg-black/45 backdrop-blur text-white/90 text-xs px-3.5 py-1 rounded-full border border-white/20">
+                🔄 Drag Lulu to rotate 360° Preview!
+            </span>
+        </div>
+
+        <!-- Bottom Outfit Cards -->
+        <div class="w-full max-w-4xl mx-auto glass-panel rounded-3xl p-3 sm:p-4 pointer-events-auto">
+            <div id="store-items-grid" class="flex gap-3 overflow-x-auto custom-scroll pb-1">
+                <!-- Populated dynamically by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- WORLD MAP / ROAD UNLOCK OVERLAY (Scene 4)                 -->
+    <!-- ========================================================= -->
+    <div id="worldmap-overlay" class="hidden fixed inset-0 z-35 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-fade-up">
+            <div class="p-4 sm:p-5 border-b border-white/15 flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-yellow-300">🗺️ HULULU WORLD ROADS</h2>
+                    <p class="text-xs sm:text-sm text-sky-200">সব রোড আনলক করো এবং চূড়ান্ত চ্যালেঞ্জ জয় করো!</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="bg-slate-800/90 border border-yellow-400/40 rounded-full px-3.5 py-1.5 flex items-center gap-1.5">
+                        <span>🪙</span>
+                        <span id="map-coins" class="text-yellow-300 font-bold">0</span>
+                    </div>
+                    <button onclick="closeWorldMap()" class="btn-game btn-red px-4 py-1.5 text-sm">✕</button>
+                </div>
+            </div>
+            <div id="worldmap-grid" class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 overflow-y-auto custom-scroll">
+                <!-- Populated dynamically by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MOVIE DIRECTOR MODAL (Scenes 1-7 & Filming Tools)         -->
+    <!-- ========================================================= -->
+    <div id="director-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-fade-up border-purple-400/40">
+            <div class="p-4 sm:p-5 border-b border-white/15 flex items-center justify-between bg-purple-950/40">
+                <div>
+                    <h2 class="text-lg sm:text-2xl font-bold text-purple-200">🎬 MOVIE DIRECTOR STUDIO</h2>
+                    <p class="text-xs text-purple-200/80">তোমার ১০ মিনিটের সিনেম্যাটিক মুভি রেকর্ড করার সব টুলস ও সিন!</p>
+                </div>
+                <button onclick="closeDirectorModal()" class="btn-game btn-red px-3.5 py-1 text-sm">✕</button>
+            </div>
+
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+                <!-- Filming Toggles -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <button onclick="toggleLetterbox()" id="dir-btn-letterbox"
+                        class="bg-slate-800 hover:bg-slate-700 border border-white/20 rounded-xl p-2.5 text-xs font-bold text-white flex flex-col items-center gap-1 transition">
+                        <span class="text-lg">🎞️</span>
+                        <span>Cinema Bars</span>
+                    </button>
+                    <button onclick="toggleCleanHud(true); closeDirectorModal();"
+                        class="bg-slate-800 hover:bg-slate-700 border border-white/20 rounded-xl p-2.5 text-xs font-bold text-white flex flex-col items-center gap-1 transition">
+                        <span class="text-lg">🙈</span>
+                        <span>Hide UI (Rec)</span>
+                    </button>
+                    <button onclick="toggleCinemaSafeMode()" id="dir-btn-safe"
+                        class="bg-slate-800 hover:bg-slate-700 border border-white/20 rounded-xl p-2.5 text-xs font-bold text-white flex flex-col items-center gap-1 transition">
+                        <span class="text-lg">🛡️</span>
+                        <span>No-Fail Mode</span>
+                    </button>
+                    <button onclick="addDirectorCoins()"
+                        class="bg-amber-600/80 hover:bg-amber-500 border border-yellow-300/50 rounded-xl p-2.5 text-xs font-bold text-white flex flex-col items-center gap-1 transition">
+                        <span class="text-lg">💰</span>
+                        <span>+500 Coins</span>
+                    </button>
+                </div>
+
+                <!-- Camera Angle Presets -->
+                <div>
+                    <div class="text-xs font-bold text-sky-300 uppercase tracking-wider mb-2">🎥 Camera Angle Preset</div>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button onclick="setCameraPreset('follow')" class="bg-slate-800 hover:bg-sky-700 text-white text-xs font-bold py-2 rounded-xl border border-white/15">Standard</button>
+                        <button onclick="setCameraPreset('hero')" class="bg-slate-800 hover:bg-sky-700 text-white text-xs font-bold py-2 rounded-xl border border-white/15">Low Hero</button>
+                        <button onclick="setCameraPreset('side')" class="bg-slate-800 hover:bg-sky-700 text-white text-xs font-bold py-2 rounded-xl border border-white/15">Side Action</button>
+                        <button onclick="setCameraPreset('high')" class="bg-slate-800 hover:bg-sky-700 text-white text-xs font-bold py-2 rounded-xl border border-white/15">Wide Drone</button>
+                    </div>
+                </div>
+
+                <!-- 7 Movie Scenes Launcher -->
+                <div>
+                    <div class="text-xs font-bold text-yellow-300 uppercase tracking-wider mb-2">📽️ Jump To Movie Scene (1 – 7)</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button onclick="launchMovieScene(1)" class="text-left bg-slate-800/90 hover:bg-indigo-700/80 border border-white/15 rounded-xl p-3 transition">
+                            <div class="text-yellow-300 font-bold text-sm">Scene 1 – Intro & Title</div>
+                            <div class="text-[11px] text-slate-300">Cinematic World Pan, Lulu Intro & Movie Title</div>
+                        </button>
+                        <button onclick="launchMovieScene(2)" class="text-left bg-slate-800/90 hover:bg-indigo-700/80 border border-white/15 rounded-xl p-3 transition">
+                            <div class="text-yellow-300 font-bold text-sm">Scene 2 – First Run</div>
+                            <div class="text-[11px] text-slate-300">Basic Outfit • Starter Valley Coin Run</div>
+                        </button>
+                        <button onclick="launchMovieScene(3)" class="text-left bg-slate-800/90 hover:bg-indigo-700/80 border border-white/15 rounded-xl p-3 transition">
+                            <div class="text-yellow-300 font-bold text-sm">Scene 3 – The 3D Store</div>
+                            <div class="text-[11px] text-slate-300">Try Outfits, Buy Hoodie/Jacket & 360° Preview</div>
+                        </button>
+                        <button onclick="launchMovieScene(4)" class="text-left bg-slate-800/90 hover:bg-indigo-700/80 border border-white/15 rounded-xl p-3 transition">
+                            <div class="text-yellow-300 font-bold text-sm">Scene 4 – Road Unlocks Showcase</div>
+                            <div class="text-[11px] text-slate-300">Desert → Forest → Snow Cinematic Reveal</div>
+                        </button>
+                        <button onclick="launchMovieScene(5)" class="text-left bg-slate-800/90 hover:bg-indigo-700/80 border border-white/15 rounded-xl p-3 transition">
+                            <div class="text-yellow-300 font-bold text-sm">Scene 5 – Big Adventure</div>
+                            <div class="text-[11px] text-slate-300">Jacket Outfit • High Speed Action & Dialogues</div>
+                        </button>
+                        <button onclick="launchMovieScene(6)" class="text-left bg-slate-800/90 hover:bg-indigo-700/80 border border-white/15 rounded-xl p-3 transition">
+                            <div class="text-yellow-300 font-bold text-sm">Scene 6 – Final Challenge</div>
+                            <div class="text-[11px] text-slate-300">Special Costume • Starlight Legendary Road</div>
+                        </button>
+                        <button onclick="launchMovieScene(7)" class="sm:col-span-2 text-left bg-gradient-to-r from-amber-600/70 to-purple-700/70 hover:from-amber-500 hover:to-purple-600 border border-yellow-300/40 rounded-xl p-3 transition">
+                            <div class="text-yellow-200 font-bold text-sm">Scene 7 – Epic Ending (New World Horizon)</div>
+                            <div class="text-[11px] text-white/90">Special Costume • Portal Horizon Zoom • Logo & "TO BE CONTINUED..."</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PAUSE / STAGE COMPLETE / CRASH MODAL                      -->
+    <!-- ========================================================= -->
+    <div id="status-modal" class="hidden fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl p-6 sm:p-8 max-w-md w-full text-center animate-fade-up">
+            <div id="status-emoji" class="text-6xl mb-2">🏆</div>
+            <h2 id="status-title" class="text-2xl sm:text-3xl font-extrabold text-yellow-300">PAUSED</h2>
+            <p id="status-desc" class="text-sky-100 text-sm sm:text-base mt-2 mb-5">অ্যাডভেঞ্চার চালিয়ে যাও!</p>
+
+            <div class="bg-slate-800/80 rounded-2xl p-3 mb-6 flex justify-around border border-white/10">
+                <div>
+                    <div class="text-xs text-slate-400">Coins Collected</div>
+                    <div id="status-run-coins" class="text-xl font-bold text-yellow-300">🪙 0</div>
+                </div>
+                <div class="w-px bg-white/15"></div>
+                <div>
+                    <div class="text-xs text-slate-400">Distance</div>
+                    <div id="status-run-dist" class="text-xl font-bold text-sky-300">0m</div>
+                </div>
+            </div>
+
+            <div id="status-buttons" class="flex flex-col gap-2.5">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- IN-GAME TOAST NOTIFICATION (Replaces alert())             -->
+    <!-- ========================================================= -->
+    <div id="toast-msg" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-yellow-300 border-2 border-yellow-400/70 px-5 py-2.5 rounded-full shadow-2xl font-bold text-sm text-center animate-fade-up">
+        Notification
+    </div>
+
+    <script>
+        /* ============================================================================
+           HULULU RUN: THE GREAT ADVENTURE — COMPLETE 3D GAME & MOVIE ENGINE
+           Built with Three.js (r128) & Tone.js Procedural Audio
+           ============================================================================ */
+
+        // ----------------------------------------------------------------------------
+        // 1. GAME DATA: WORLDS (ROADS) & OUTFITS (CONTINUITY MATCHED TO MOVIE PLAN)
+        // ----------------------------------------------------------------------------
+        const WORLDS = [
+            {
+                id: 'starter',
+                name: 'Starter Valley',
+                bnName: 'স্টার্টার ভ্যালি',
+                icon: '🌤️',
+                cost: 0,
+                targetDist: 450,
+                baseSpeed: 24,
+                maxSpeed: 36,
+                skyColor: 0x62c5ff,
+                fogColor: 0x99dcff,
+                fogDensity: 0.0085,
+                groundColor: 0x4ade80,
+                roadColor: 0x64748b,
+                laneLineColor: 0xfef08a,
+                edgeColor: 0xf97316,
+                ambientIntensity: 0.85,
+                sunColor: 0xfff5d6,
+                desc: 'রঙিন ৩ডি দুনিয়ায় তোমার প্রথম অ্যাডভেঞ্চার!'
+            },
+            {
+                id: 'desert',
+                name: 'Desert Road',
+                bnName: 'ডেজার্ট রোড',
+                icon: '🏜️',
+                cost: 80,
+                targetDist: 550,
+                baseSpeed: 27,
+                maxSpeed: 40,
+                skyColor: 0xffa74f,
+                fogColor: 0xffc680,
+                fogDensity: 0.0095,
+                groundColor: 0xf5b963,
+                roadColor: 0xb45309,
+                laneLineColor: 0xfde68a,
+                edgeColor: 0xd97706,
+                ambientIntensity: 0.9,
+                sunColor: 0xffdd99,
+                desc: 'সোনালি বালি, পিরামিড আর তপ্ত সূর্যের রাস্তা!'
+            },
+            {
+                id: 'forest',
+                name: 'Forest Road',
+                bnName: 'ফরেস্ট রোড',
+                icon: '🌲',
+                cost: 150,
+                targetDist: 620,
+                baseSpeed: 29,
+                maxSpeed: 43,
+                skyColor: 0x38bdf8,
+                fogColor: 0x6ee7b7,
+                fogDensity: 0.011,
+                groundColor: 0x15803d,
+                roadColor: 0x785032,
+                laneLineColor: 0xd9f99d,
+                edgeColor: 0x22c55e,
+                ambientIntensity: 0.78,
+                sunColor: 0xecfccb,
+                desc: 'সবুজ ঘন অরণ্য আর রহস্যময় জঙ্গল পথ!'
+            },
+            {
+                id: 'snow',
+                name: 'Snow Road',
+                bnName: 'স্নো রোড',
+                icon: '❄️',
+                cost: 220,
+                targetDist: 700,
+                baseSpeed: 31,
+                maxSpeed: 46,
+                skyColor: 0x93c5fd,
+                fogColor: 0xe0f2fe,
+                fogDensity: 0.011,
+                groundColor: 0xf1f5f9,
+                roadColor: 0x38bdf8,
+                laneLineColor: 0xffffff,
+                edgeColor: 0x0284c7,
+                ambientIntensity: 0.95,
+                sunColor: 0xe0f2fe,
+                desc: 'তুষারপাতের মাঝে পিচ্ছিল বরফের রোমাঞ্চকর রাস্তা!'
+            },
+            {
+                id: 'final',
+                name: 'Final Challenge',
+                bnName: 'ফাইনাল চ্যালেঞ্জ রোড',
+                icon: '⚡',
+                cost: 300,
+                targetDist: 800,
+                baseSpeed: 34,
+                maxSpeed: 52,
+                skyColor: 0x1e1b4b,
+                fogColor: 0x4c1d95,
+                fogDensity: 0.0105,
+                groundColor: 0x1e1b4b,
+                roadColor: 0x312e81,
+                laneLineColor: 0xfacc15,
+                edgeColor: 0xf43f5e,
+                ambientIntensity: 0.75,
+                sunColor: 0xfde047,
+                desc: 'সবচেয়ে সুন্দর ও কঠিন লেজেন্ডারি ফাইনাল রোড!'
+            }
+        ];
+
+        const OUTFITS = [
+            {
+                id: 'basic',
+                name: 'Basic Runner',
+                tag: 'Scene 1-2 Starter',
+                cost: 0,
+                icon: '👕',
+                shirt: 0x3b82f6,
+                accent: 0xffffff,
+                pants: 0x1e293b,
+                shoes: 0xef4444,
+                hatColor: 0x2563eb,
+                hasHood: false,
+                hasJacket: false,
+                hasCape: false,
+                hasCrown: false,
+                glowColor: null
+            },
+            {
+                id: 'hoodie',
+                name: 'Street Hoodie',
+                tag: 'Cool Store Look',
+                cost: 50,
+                icon: '🧥',
+                shirt: 0xef4444,
+                accent: 0xfef08a,
+                pants: 0x1e3a8a,
+                shoes: 0xffffff,
+                hatColor: 0xdc2626,
+                hasHood: true,
+                hasJacket: false,
+                hasCape: false,
+                hasCrown: false,
+                glowColor: null
+            },
+            {
+                id: 'jacket',
+                name: 'Adventure Jacket',
+                tag: 'Scene 3-5 Hero',
+                cost: 120,
+                icon: '🦺',
+                shirt: 0x06b6d4,
+                accent: 0xfacc15,
+                pants: 0x0f172a,
+                shoes: 0x22c55e,
+                hatColor: 0x0891b2,
+                hasHood: true,
+                hasJacket: true,
+                hasCape: false,
+                hasCrown: false,
+                glowColor: 0x22d3ee
+            },
+            {
+                id: 'special',
+                name: 'Golden Legend',
+                tag: 'Scene 6-7 Special!',
+                cost: 250,
+                icon: '👑',
+                shirt: 0xf59e0b,
+                accent: 0xffffff,
+                pants: 0x78350f,
+                shoes: 0xfde047,
+                hatColor: 0xfacc15,
+                hasHood: false,
+                hasJacket: true,
+                hasCape: true,
+                hasCrown: true,
+                glowColor: 0xfacc15
+            }
+        ];
+
+        // ----------------------------------------------------------------------------
+        // 2. GAME STATE & PERSISTENCE
+        // ----------------------------------------------------------------------------
+        const state = {
+            mode: 'MENU', // MENU, PLAYING, PAUSED, STORE, INTRO_CINEMATIC, ROAD_SHOWCASE, ENDING_CINEMATIC, CRASHED, VICTORY
+            coins: 60, // Start with a little pocket coins so player can experience quickly
+            unlockedWorlds: ['starter'],
+            unlockedOutfits: ['basic'],
+            currentWorldIndex: 0,
+            currentOutfitId: 'basic',
+            previewOutfitId: 'basic',
+
+            // Run metrics
+            runCoins: 0,
+            distance: 0,
+            speed: 24,
+            lane: 0, // -1 (Left), 0 (Center), 1 (Right)
+            laneWidth: 3.1,
+            playerX: 0,
+            playerY: 0,
+            velocityY: 0,
+            isJumping: false,
+            isSliding: false,
+            slideTimer: 0,
+            magnetTimer: 0,
+            invincibleTimer: 0,
+
+            // Director / Movie Tools
+            letterbox: false,
+            cleanHud: false,
+            cinemaSafeMode: false, // No-fail mode for filming clean runs
+            cameraPreset: 'follow', // follow, hero, side, high
+            activeSceneNum: 0,
+
+            // Camera Orbit (Mouse/Touch Drag)
+            isDragging: false,
+            dragStartX: 0,
+            dragStartY: 0,
+            orbitYaw: 0,
+            orbitPitch: 0,
+            storeRotationY: 0.35,
+
+            // Cinematic Timers
+            cinematicTime: 0,
+            showcaseStage: 0,
+            audioEnabled: true,
+            audioInitialized: false,
+            dialogueTimeout: null,
+            lastDialogueMilestone: -1
+        };
+
+        // Load saved progress if available
+        function loadProgress() {
+            try {
+                const saved = localStorage.getItem('hululu_run_save_v1');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    if (typeof data.coins === 'number') state.coins = data.coins;
+                    if (Array.isArray(data.unlockedWorlds)) state.unlockedWorlds = data.unlockedWorlds;
+                    if (Array.isArray(data.unlockedOutfits)) state.unlockedOutfits = data.unlockedOutfits;
+                    if (data.currentOutfitId) state.currentOutfitId = data.currentOutfitId;
+                    if (typeof data.currentWorldIndex === 'number') state.currentWorldIndex = data.currentWorldIndex;
+                }
+            } catch (e) {
+                console.warn('Could not load saved state:', e);
+            }
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem('hululu_run_save_v1', JSON.stringify({
+                    coins: state.coins,
+                    unlockedWorlds: state.unlockedWorlds,
+                    unlockedOutfits: state.unlockedOutfits,
+                    currentOutfitId: state.currentOutfitId,
+                    currentWorldIndex: state.currentWorldIndex
+                }));
+            } catch (e) {
+                console.warn('Could not save progress:', e);
+            }
+        }
+
+        // ----------------------------------------------------------------------------
+        // 3. PROCEDURAL AUDIO ENGINE (Tone.js — Original Theme Song + SFX)
+        // ----------------------------------------------------------------------------
+        let synthMelody, synthBass, synthSfx, noiseSynth, musicLoop, currentMusicMode = 'menu';
+
+        async function initAudio() {
+            if (state.audioInitialized || !state.audioEnabled) return;
+            try {
+                await Tone.start();
+                const masterVol = new Tone.Volume(-6).toDestination();
+
+                synthMelody = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.02, decay: 0.15, sustain: 0.2, release: 0.4 }
+                }).connect(masterVol);
+                synthMelody.volume.value = -8;
+
+                synthBass = new Tone.MonoSynth({
+                    oscillator: { type: 'sawtooth' },
+                    filter: { Q: 2, type: 'lowpass', frequency: 650 },
+                    envelope: { attack: 0.02, decay: 0.2, sustain: 0.3, release: 0.2 }
+                }).connect(masterVol);
+                synthBass.volume.value = -10;
+
+                synthSfx = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.005, decay: 0.12, sustain: 0.05, release: 0.2 }
+                }).connect(masterVol);
+                synthSfx.volume.value = -4;
+
+                noiseSynth = new Tone.NoiseSynth({
+                    noise: { type: 'white' },
+                    envelope: { attack: 0.01, decay: 0.12, sustain: 0 }
+                }).connect(masterVol);
+                noiseSynth.volume.value = -16;
+
+                Tone.Transport.bpm.value = 128;
+
+                // Original Upbeat HULULU RUN Theme Pattern (16-step loop)
+                const themeNotes = [
+                    'C5', null, 'E5', 'G5', 'A5', null, 'G5', 'E5',
+                    'F5', null, 'A5', 'G5', 'E5', 'D5', 'C5', null
+                ];
+                const finalNotes = [
+                    'A4', 'C5', 'E5', 'A5', 'G5', 'E5', 'F5', 'D5',
+                    'E5', 'G5', 'B5', 'A5', 'G5', 'E5', 'D5', 'E5'
+                ];
+                const storeNotes = [
+                    'C5', 'E5', null, 'G5', 'B4', 'D5', null, 'G5',
+                    'A4', 'C5', 'E5', null, 'F4', 'A4', 'G4', null
+                ];
+                const endingNotes = [
+                    'C5', null, null, null, 'G5', null, null, null,
+                    'A5', null, null, null, 'E5', null, null, null
+                ];
+                const bassNotes = ['C3', 'C3', 'G2', 'G2', 'F2', 'F2', 'G2', 'G2'];
+
+                let step = 0;
+                musicLoop = new Tone.Loop((time) => {
+                    if (!state.audioEnabled) return;
+                    let melodyArr = themeNotes;
+                    if (currentMusicMode === 'final') melodyArr = finalNotes;
+                    else if (currentMusicMode === 'store') melodyArr = storeNotes;
+                    else if (currentMusicMode === 'ending') melodyArr = endingNotes;
+
+                    const note = melodyArr[step % 16];
+                    if (note) {
+                        const dur = currentMusicMode === 'ending' ? '2n' : '8n';
+                        synthMelody.triggerAttackRelease(note, dur, time);
+                    }
+                    if (step % 2 === 0 && currentMusicMode !== 'ending') {
+                        const bNote = bassNotes[Math.floor(step / 2) % 8];
+                        synthBass.triggerAttackRelease(bNote, '8n', time);
+                    }
+                    step++;
+                }, '8n').start(0);
+
+                Tone.Transport.start();
+                state.audioInitialized = true;
+            } catch (e) {
+                console.warn('Audio init skipped:', e);
+            }
+        }
+
+        function setMusicMode(mode) {
+            currentMusicMode = mode;
+            if (!state.audioInitialized) return;
+            try {
+                if (mode === 'final') Tone.Transport.bpm.rampTo(142, 0.5);
+                else if (mode === 'store') Tone.Transport.bpm.rampTo(116, 0.5);
+                else if (mode === 'ending') Tone.Transport.bpm.rampTo(84, 1.0);
+                else Tone.Transport.bpm.rampTo(128, 0.5);
+            } catch (e) {}
+        }
+
+        function toggleAudio() {
+            state.audioEnabled = !state.audioEnabled;
+            const icon = state.audioEnabled ? '🔊' : '🔇';
+            document.getElementById('btn-audio-hud').textContent = icon;
+            document.getElementById('btn-audio-menu').textContent = icon;
+            if (state.audioEnabled) {
+                if (!state.audioInitialized) initAudio();
+                else Tone.Destination.mute = false;
+            } else if (state.audioInitialized) {
+                Tone.Destination.mute = true;
+            }
+        }
+
+        function playSfx(type) {
+            if (!state.audioEnabled) return;
+            if (!state.audioInitialized) initAudio();
+            if (!synthSfx) return;
+            try {
+                const now = Tone.now();
+                if (type === 'coin') {
+                    synthSfx.triggerAttackRelease('E6', '32n', now);
+                    synthSfx.triggerAttackRelease('B6', '16n', now + 0.045);
+                } else if (type === 'jump') {
+                    synthSfx.triggerAttackRelease('C5', '16n', now);
+                    synthSfx.triggerAttackRelease('G5', '16n', now + 0.05);
+                } else if (type === 'slide') {
+                    noiseSynth.triggerAttackRelease('16n', now);
+                } else if (type === 'buy') {
+                    synthSfx.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '8n', now);
+                    synthSfx.triggerAttackRelease(['E5', 'G5', 'B5', 'E6'], '4n', now + 0.14);
+                } else if (type === 'unlock') {
+                    synthSfx.triggerAttackRelease('C5', '8n', now);
+                    synthSfx.triggerAttackRelease('E5', '8n', now + 0.1);
+                    synthSfx.triggerAttackRelease('G5', '8n', now + 0.2);
+                    synthSfx.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '2n', now + 0.32);
+                } else if (type === 'crash') {
+                    synthBass.triggerAttackRelease('E2', '8n', now);
+                    noiseSynth.triggerAttackRelease('8n', now);
+                } else if (type === 'boom') {
+                    synthBass.triggerAttackRelease('C2', '1n', now);
+                    synthSfx.triggerAttackRelease(['C4', 'G4', 'C5'], '1n', now + 0.05);
+                }
+            } catch (e) {}
+        }
+
+        // ----------------------------------------------------------------------------
+        // 4. THREE.JS SCENE SETUP
+        // ----------------------------------------------------------------------------
+        let scene, camera, renderer, hemiLight, dirLight, storeSpotlight;
+        let playerGroup, playerParts = {};
+        let storePedestalGroup, endingPortalGroup;
+        let trackSegments = [];
+        let sceneryObjects = [];
+        let obstacles = [];
+        let coinsPool = [];
+        let magnetPowerups = [];
+        let burstParticles = [];
+        let envParticles = null;
+        let clock = new THREE.Clock();
+
+        const TRACK_SEG_LENGTH = 28;
+        const TRACK_SEG_COUNT = 8;
+
+        function initThree() {
+            const container = document.getElementById('game-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x62c5ff);
+            scene.fog = new THREE.FogExp2(0x99dcff, 0.0085);
+
+            camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 320);
+            camera.position.set(0, 4.5, 9.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Lighting
+            hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
+            hemiLight.position.set(0, 50, 0);
+            scene.add(hemiLight);
+
+            dirLight = new THREE.DirectionalLight(0xfff5d6, 1.05);
+            dirLight.position.set(22, 38, 18);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            dirLight.shadow.camera.near = 5;
+            dirLight.shadow.camera.far = 140;
+            const d = 30;
+            dirLight.shadow.camera.left = -d;
+            dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d;
+            dirLight.shadow.camera.bottom = -d;
+            scene.add(dirLight);
+
+            storeSpotlight = new THREE.PointLight(0xfef08a, 0, 25);
+            storeSpotlight.position.set(0, 6, 4);
+            scene.add(storeSpotlight);
+
+            // Build 3D Assets
+            buildTrack();
+            buildPlayer();
+            buildStorePedestal();
+            buildEndingPortal();
+            buildEnvironmentParticles();
+
+            applyWorldTheme(WORLDS[state.currentWorldIndex]);
+            applyOutfitToPlayer(state.currentOutfitId);
+
+            window.addEventListener('resize', onWindowResize);
+            setupInputListeners();
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // ----------------------------------------------------------------------------
+        // 5. BUILD 3D CARTOON CHARACTER (LULU) WITH FULL OUTFIT SYSTEM
+        // ----------------------------------------------------------------------------
+        function buildPlayer() {
+            playerGroup = new THREE.Group();
+            const bodyPivot = new THREE.Group();
+            playerGroup.add(bodyPivot);
+            playerParts.bodyPivot = bodyPivot;
+
+            // Materials we dynamically recolor per Outfit
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd1a9, roughness: 0.45 });
+            const hairMat = new THREE.MeshStandardMaterial({ color: 0x2b1d14, roughness: 0.6 });
+            const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+            const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 });
+
+            playerParts.shirtMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.4 });
+            playerParts.accentMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 });
+            playerParts.pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+            playerParts.shoesMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 });
+            playerParts.hatMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 });
+            playerParts.capeMat = new THREE.MeshStandardMaterial({
+                color: 0xdc2626,
+                emissive: 0x7f1d1d,
+                emissiveIntensity: 0.3,
+                roughness: 0.4,
+                side: THREE.DoubleSide
+            });
+
+            // Torso
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.38, 0.95, 16), playerParts.shirtMat);
+            torso.position.y = 1.45;
+            torso.castShadow = true;
+            bodyPivot.add(torso);
+            playerParts.torso = torso;
+
+            // Stylish Stripe / Jacket Lapels on Front
+            const chestBadge = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.32, 0.14), playerParts.accentMat);
+            chestBadge.position.set(0, 1.52, -0.36);
+            bodyPivot.add(chestBadge);
+
+            // Jacket Collar & Shoulder Pads (Toggled for Jacket/Special Outfit)
+            const jacketGroup = new THREE.Group();
+            const leftPad = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), playerParts.accentMat);
+            leftPad.position.set(-0.46, 1.84, 0);
+            const rightPad = leftPad.clone();
+            rightPad.position.x = 0.46;
+            const collar = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.09, 10, 20), playerParts.accentMat);
+            collar.rotation.x = Math.PI / 2;
+            collar.position.y = 1.92;
+            jacketGroup.add(leftPad, rightPad, collar);
+            bodyPivot.add(jacketGroup);
+            playerParts.jacketGroup = jacketGroup;
+
+            // Hoodie Hood (Back of neck)
+            const hood = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 12), playerParts.shirtMat);
+            hood.scale.set(1.15, 0.75, 0.9);
+            hood.position.set(0, 1.9, 0.25);
+            bodyPivot.add(hood);
+            playerParts.hood = hood;
+
+            // Flowing Hero Cape (Special Costume)
+            const capePivot = new THREE.Group();
+            capePivot.position.set(0, 1.88, 0.32);
+            const capeMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.35), playerParts.capeMat);
+            capeMesh.position.y = -0.68;
+            capeMesh.rotation.x = 0.25;
+            capeMesh.castShadow = true;
+            capePivot.add(capeMesh);
+            bodyPivot.add(capePivot);
+            playerParts.capePivot = capePivot;
+
+            // Head Group (Cartoon Big Expressive Head!)
+            const headGroup = new THREE.Group();
+            headGroup.position.y = 2.32;
+            bodyPivot.add(headGroup);
+            playerParts.headGroup = headGroup;
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 20, 20), skinMat);
+            head.castShadow = true;
+            headGroup.add(head);
+
+            // Hair Cap
+            const hair = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+            hair.position.y = 0.04;
+            headGroup.add(hair);
+
+            // Expressive Eyes (Facing -Z during run, so camera sees back while running, and front in Store/Intro/Ending!)
+            const eyeWhiteL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), whiteMat);
+            eyeWhiteL.position.set(-0.17, 0.04, -0.41);
+            const eyeWhiteR = eyeWhiteL.clone();
+            eyeWhiteR.position.x = 0.17;
+
+            const pupilL = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), darkMat);
+            pupilL.position.set(-0.17, 0.04, -0.49);
+            const pupilR = pupilL.clone();
+            pupilR.position.x = 0.17;
+
+            // Cute Smile
+            const smile = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 8, 16, Math.PI), darkMat);
+            smile.rotation.z = Math.PI;
+            smile.position.set(0, -0.14, -0.44);
+
+            headGroup.add(eyeWhiteL, eyeWhiteR, pupilL, pupilR, smile);
+
+            // Sporty Cap
+            const capGroup = new THREE.Group();
+            const capDome = new THREE.Mesh(new THREE.SphereGeometry(0.51, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.48), playerParts.hatMat);
+            capDome.position.y = 0.08;
+            const capBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.48, 0.06, 16, 1, false, -Math.PI * 0.4, Math.PI * 0.8), playerParts.hatMat);
+            capBrim.position.set(0, 0.12, -0.22);
+            capBrim.rotation.y = Math.PI;
+            capGroup.add(capDome, capBrim);
+            headGroup.add(capGroup);
+            playerParts.capGroup = capGroup;
+
+            // Golden Crown + Glowing Aura Ring (Special Costume!)
+            const crownGroup = new THREE.Group();
+            const crownBase = new THREE.Mesh(
+                new THREE.TorusGeometry(0.36, 0.07, 10, 20),
+                new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.5, metalness: 0.7, roughness: 0.2 })
+            );
+            crownBase.rotation.x = Math.PI / 2;
+            crownBase.position.y = 0.46;
+            crownGroup.add(crownBase);
+
+            for (let i = 0; i < 5; i++) {
+                const spike = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.08, 0.22, 6),
+                    new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.6, metalness: 0.8, roughness: 0.15 })
+                );
+                const ang = (i / 5) * Math.PI * 2;
+                spike.position.set(Math.cos(ang) * 0.34, 0.58, Math.sin(ang) * 0.34);
+                crownGroup.add(spike);
+            }
+            headGroup.add(crownGroup);
+            playerParts.crownGroup = crownGroup;
+
+            // Hero Aura Ring at Feet
+            const auraRing = new THREE.Mesh(
+                new THREE.RingGeometry(0.75, 1.05, 32),
+                new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+            );
+            auraRing.rotation.x = -Math.PI / 2;
+            auraRing.position.y = 0.06;
+            playerGroup.add(auraRing);
+            playerParts.auraRing = auraRing;
+
+            // Articulated Arms
+            function createArm(side) {
+                const armPivot = new THREE.Group();
+                armPivot.position.set(side * 0.52, 1.78, 0);
+                const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.58, 10), playerParts.shirtMat);
+                sleeve.position.y = -0.28;
+                sleeve.castShadow = true;
+                const hand = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), skinMat);
+                hand.position.y = -0.62;
+                armPivot.add(sleeve, hand);
+                bodyPivot.add(armPivot);
+                return armPivot;
+            }
+            playerParts.armL = createArm(-1);
+            playerParts.armR = createArm(1);
+
+            // Articulated Legs + Stylish Sneakers
+            function createLeg(side) {
+                const legPivot = new THREE.Group();
+                legPivot.position.set(side * 0.21, 0.98, 0);
+                const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.72, 10), playerParts.pantsMat);
+                thigh.position.y = -0.36;
+                thigh.castShadow = true;
+                const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.48), playerParts.shoesMat);
+                shoe.position.set(0, -0.82, -0.08);
+                shoe.castShadow = true;
+                const sole = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.07, 0.5), whiteMat);
+                sole.position.set(0, -0.92, -0.08);
+                legPivot.add(thigh, shoe, sole);
+                bodyPivot.add(legPivot);
+                return legPivot;
+            }
+            playerParts.legL = createLeg(-1);
+            playerParts.legR = createLeg(1);
+
+            scene.add(playerGroup);
+        }
+
+        function applyOutfitToPlayer(outfitId) {
+            const outfit = OUTFITS.find(o => o.id === outfitId) || OUTFITS[0];
+            playerParts.shirtMat.color.setHex(outfit.shirt);
+            playerParts.accentMat.color.setHex(outfit.accent);
+            playerParts.pantsMat.color.setHex(outfit.pants);
+            playerParts.shoesMat.color.setHex(outfit.shoes);
+            playerParts.hatMat.color.setHex(outfit.hatColor);
+
+            playerParts.hood.visible = outfit.hasHood;
+            playerParts.jacketGroup.visible = outfit.hasJacket;
+            playerParts.capePivot.visible = outfit.hasCape;
+            playerParts.crownGroup.visible = outfit.hasCrown;
+            playerParts.capGroup.visible = !outfit.hasCrown;
+
+            if (outfit.glowColor) {
+                playerParts.auraRing.visible = true;
+                playerParts.auraRing.material.color.setHex(outfit.glowColor);
+                playerParts.shirtMat.emissive.setHex(outfit.id === 'special' ? 0x92400e : 0x000000);
+                playerParts.shirtMat.emissiveIntensity = outfit.id === 'special' ? 0.35 : 0;
+            } else {
+                playerParts.auraRing.visible = false;
+                playerParts.shirtMat.emissive.setHex(0x000000);
+            }
+        }
+
+        // ----------------------------------------------------------------------------
+        // 6. BUILD TRACK, SCENERY, STORE PEDESTAL & ENDING PORTAL
+        // ----------------------------------------------------------------------------
+        let roadMat, groundMat, laneLineMat, edgeMat;
+
+        function buildTrack() {
+            roadMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.7 });
+            groundMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.85 });
+            laneLineMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+            edgeMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 });
+
+            for (let i = 0; i < TRACK_SEG_COUNT; i++) {
+                const seg = new THREE.Group();
+                const zPos = 18 - i * TRACK_SEG_LENGTH;
+                seg.position.z = zPos;
+
+                // Wide Terrain Ground
+                const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, TRACK_SEG_LENGTH + 0.4), groundMat);
+                ground.rotation.x = -Math.PI / 2;
+                ground.position.y = -0.05;
+                ground.receiveShadow = true;
+                seg.add(ground);
+
+                // 3-Lane Road Surface
+                const road = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.14, TRACK_SEG_LENGTH + 0.1), roadMat);
+                road.position.y = -0.02;
+                road.receiveShadow = true;
+                seg.add(road);
+
+                // Colorful Curbs / Edges
+                const edgeL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, TRACK_SEG_LENGTH), edgeMat);
+                edgeL.position.set(-5.45, 0.1, 0);
+                const edgeR = edgeL.clone();
+                edgeR.position.x = 5.45;
+                seg.add(edgeL, edgeR);
+
+                // Dashed Lane Dividers
+                for (let d = -TRACK_SEG_LENGTH / 2 + 2; d < TRACK_SEG_LENGTH / 2; d += 5) {
+                    const lineL = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 2.4), laneLineMat);
+                    lineL.rotation.x = -Math.PI / 2;
+                    lineL.position.set(-1.55, 0.06, d);
+                    const lineR = lineL.clone();
+                    lineR.position.x = 1.55;
+                    seg.add(lineL, lineR);
+                }
+
+                // Scenery container for this segment
+                const propsGroup = new THREE.Group();
+                seg.add(propsGroup);
+                seg.userData.propsGroup = propsGroup;
+
+                scene.add(seg);
+                trackSegments.push(seg);
+            }
+        }
+
+        function populateSceneryForWorld(worldId) {
+            trackSegments.forEach((seg) => {
+                const pg = seg.userData.propsGroup;
+                while (pg.children.length > 0) pg.remove(pg.children[0]);
+
+                for (let side of [-1, 1]) {
+                    for (let k = 0; k < 3; k++) {
+                        const x = side * (8.5 + Math.random() * 18);
+                        const z = (Math.random() - 0.5) * TRACK_SEG_LENGTH;
+                        const prop = createWorldProp(worldId);
+                        prop.position.set(x, 0, z);
+                        pg.add(prop);
+                    }
+                }
+            });
+        }
+
+        function createWorldProp(worldId) {
+            const g = new THREE.Group();
+            if (worldId === 'starter') {
+                if (Math.random() > 0.35) {
+                    // Stylized 3D Cartoon Tree
+                    const trunk = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.32, 0.45, 2.4, 8),
+                        new THREE.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.8 })
+                    );
+                    trunk.position.y = 1.2;
+                    const leaves = new THREE.Mesh(
+                        new THREE.SphereGeometry(1.7, 12, 10),
+                        new THREE.MeshStandardMaterial({ color: Math.random() > 0.5 ? 0x22c55e : 0x16a34a, roughness: 0.6 })
+                    );
+                    leaves.position.y = 3.1;
+                    g.add(trunk, leaves);
+                } else {
+                    // Cute Colorful Cartoon House
+                    const colors = [0xf43f5e, 0xfacc15, 0x38bdf8, 0xa855f7];
+                    const base = new THREE.Mesh(
+                        new THREE.BoxGeometry(3.2, 2.8, 3.2),
+                        new THREE.MeshStandardMaterial({ color: colors[Math.floor(Math.random() * colors.length)], roughness: 0.5 })
+                    );
+                    base.position.y = 1.4;
+                    const roof = new THREE.Mesh(
+                        new THREE.ConeGeometry(2.6, 1.8, 4),
+                        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 })
+                    );
+                    roof.position.y = 3.7;
+                    roof.rotation.y = Math.PI / 4;
+                    g.add(base, roof);
+                }
+            } else if (worldId === 'desert') {
+                if (Math.random() > 0.45) {
+                    // Golden Pyramid
+                    const size = 3 + Math.random() * 4.5;
+                    const pyr = new THREE.Mesh(
+                        new THREE.ConeGeometry(size, size * 1.15, 4),
+                        new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.7 })
+                    );
+                    pyr.position.y = size * 0.55;
+                    pyr.rotation.y = Math.PI / 4;
+                    g.add(pyr);
+                } else {
+                    // Cartoon Cactus
+                    const cMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.6 });
+                    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.35, 3.2, 8), cMat);
+                    stem.position.y = 1.6;
+                    const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.2, 8), cMat);
+                    arm1.position.set(0.55, 2.1, 0);
+                    arm1.rotation.z = -Math.PI / 3;
+                    const arm2 = arm1.clone();
+                    arm2.position.set(-0.55, 1.6, 0);
+                    arm2.rotation.z = Math.PI / 3;
+                    g.add(stem, arm1, arm2);
+                }
+            } else if (worldId === 'forest') {
+                // Tall Layered Emerald Pine Tree
+                const trunk = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.35, 0.5, 2.6, 8),
+                    new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.85 })
+                );
+                trunk.position.y = 1.3;
+                const leafMat = new THREE.MeshStandardMaterial({ color: Math.random() > 0.5 ? 0x166534 : 0x15803d, roughness: 0.6 });
+                const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.1, 3.2, 8), leafMat);
+                c1.position.y = 3.5;
+                const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.5, 2.8, 8), leafMat);
+                c2.position.y = 5.4;
+                g.add(trunk, c1, c2);
+            } else if (worldId === 'snow') {
+                if (Math.random() > 0.35) {
+                    // Snow-Capped Pine
+                    const trunk = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.3, 0.42, 2.0, 8),
+                        new THREE.MeshStandardMaterial({ color: 0x475569 })
+                    );
+                    trunk.position.y = 1;
+                    const pine = new THREE.Mesh(
+                        new THREE.ConeGeometry(1.9, 3.6, 8),
+                        new THREE.MeshStandardMaterial({ color: 0x0f766e })
+                    );
+                    pine.position.y = 3.4;
+                    const snowCap = new THREE.Mesh(
+                        new THREE.ConeGeometry(1.35, 1.8, 8),
+                        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })
+                    );
+                    snowCap.position.y = 4.6;
+                    g.add(trunk, pine, snowCap);
+                } else {
+                    // Icy Crystal Peak
+                    const ice = new THREE.Mesh(
+                        new THREE.OctahedronGeometry(2.2 + Math.random() * 2, 0),
+                        new THREE.MeshStandardMaterial({ color: 0xbae6fd, roughness: 0.15, metalness: 0.2 })
+                    );
+                    ice.position.y = 1.5;
+                    g.add(ice);
+                }
+            } else if (worldId === 'final') {
+                // Glowing Starlight Crystals & Neon Pillars
+                const glowMat = new THREE.MeshStandardMaterial({
+                    color: Math.random() > 0.5 ? 0xfacc15 : 0xf43f5e,
+                    emissive: Math.random() > 0.5 ? 0xd97706 : 0xbe123c,
+                    emissiveIntensity: 0.65,
+                    roughness: 0.2
+                });
+                const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(1.5 + Math.random() * 1.4, 0), glowMat);
+                crystal.scale.set(0.8, 2.2, 0.8);
+                crystal.position.y = 2.8 + Math.random() * 2;
+                g.add(crystal);
+            }
+            return g;
+        }
+
+        function buildStorePedestal() {
+            storePedestalGroup = new THREE.Group();
+            const base = new THREE.Mesh(
+                new THREE.CylinderGeometry(2.3, 2.7, 0.5, 32),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.2 })
+            );
+            base.position.y = -0.25;
+            const ring = new THREE.Mesh(
+                new THREE.TorusGeometry(2.35, 0.09, 12, 48),
+                new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+            );
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = 0.02;
+            storePedestalGroup.add(base, ring);
+            storePedestalGroup.visible = false;
+            scene.add(storePedestalGroup);
+        }
+
+        function buildEndingPortal() {
+            endingPortalGroup = new THREE.Group();
+            endingPortalGroup.position.set(0, 5.2, -24);
+
+            const outerRing = new THREE.Mesh(
+                new THREE.TorusGeometry(6.8, 0.55, 16, 60),
+                new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.7, metalness: 0.8, roughness: 0.2 })
+            );
+            const innerDisc = new THREE.Mesh(
+                new THREE.CircleGeometry(6.4, 48),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+            );
+            const coreGlow = new THREE.Mesh(
+                new THREE.CircleGeometry(3.8, 36),
+                new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+            );
+            coreGlow.position.z = 0.1;
+
+            endingPortalGroup.add(outerRing, innerDisc, coreGlow);
+            endingPortalGroup.visible = false;
+            scene.add(endingPortalGroup);
+        }
+
+        function buildEnvironmentParticles() {
+            const count = 260;
+            const positions = new Float32Array(count * 3);
+            for (let i = 0; i < count; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 45;
+                positions[i * 3 + 1] = Math.random() * 20;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 90 - 20;
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.35, transparent: true, opacity: 0.8 });
+            envParticles = new THREE.Points(geo, mat);
+            scene.add(envParticles);
+        }
+
+        function applyWorldTheme(world) {
+            scene.background = new THREE.Color(world.skyColor);
+            scene.fog = new THREE.FogExp2(world.fogColor, world.fogDensity);
+            groundMat.color.setHex(world.groundColor);
+            roadMat.color.setHex(world.roadColor);
+            laneLineMat.color.setHex(world.laneLineColor);
+            edgeMat.color.setHex(world.edgeColor);
+            hemiLight.intensity = world.ambientIntensity;
+            dirLight.color.setHex(world.sunColor);
+
+            // Environment Particles tint per world
+            if (envParticles) {
+                if (world.id === 'snow') {
+                    envParticles.visible = true;
+                    envParticles.material.color.setHex(0xffffff);
+                    envParticles.material.size = 0.42;
+                } else if (world.id === 'forest') {
+                    envParticles.visible = true;
+                    envParticles.material.color.setHex(0xd9f99d);
+                    envParticles.material.size = 0.28;
+                } else if (world.id === 'desert') {
+                    envParticles.visible = true;
+                    envParticles.material.color.setHex(0xfde68a);
+                    envParticles.material.size = 0.24;
+                } else if (world.id === 'final') {
+                    envParticles.visible = true;
+                    envParticles.material.color.setHex(0xfacc15);
+                    envParticles.material.size = 0.45;
+                } else {
+                    envParticles.visible = false;
+                }
+            }
+
+            populateSceneryForWorld(world.id);
+            document.getElementById('hud-world-icon').textContent = world.icon;
+            document.getElementById('hud-world-name').textContent = world.name;
+        }
+
+        // ----------------------------------------------------------------------------
+        // 7. OBSTACLES, COINS & SPARKLE PARTICLES SPAWNING
+        // ----------------------------------------------------------------------------
+        const coinGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.14, 16);
+        const coinMat = new THREE.MeshStandardMaterial({
+            color: 0xfacc15,
+            emissive: 0xd97706,
+            emissiveIntensity: 0.35,
+            metalness: 0.75,
+            roughness: 0.2
+        });
+
+        let spawnTimer = 0;
+
+        function clearRunEntities() {
+            obstacles.forEach(o => scene.remove(o.mesh));
+            obstacles = [];
+            coinsPool.forEach(c => scene.remove(c.mesh));
+            coinsPool = [];
+            magnetPowerups.forEach(m => scene.remove(m.mesh));
+            magnetPowerups = [];
+        }
+
+        function spawnWave(zSpawn) {
+            const world = WORLDS[state.currentWorldIndex];
+            const lanes = [-1, 0, 1];
+            const blockedLane = lanes[Math.floor(Math.random() * 3)];
+
+            // Pick Obstacle Type: 'low' (Jump), 'high' (Slide), 'tall' (Dodge)
+            const types = ['low', 'high', 'tall'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            createObstacle(blockedLane, zSpawn, type, world.id);
+
+            // Sometimes add a second obstacle in harder worlds (never block all 3 lanes!)
+            if ((world.id === 'snow' || world.id === 'final' || state.distance > 250) && Math.random() > 0.45) {
+                const otherLanes = lanes.filter(l => l !== blockedLane);
+                const secondLane = otherLanes[Math.floor(Math.random() * otherLanes.length)];
+                createObstacle(secondLane, zSpawn, Math.random() > 0.5 ? 'low' : 'tall', world.id);
+            }
+
+            // Spawn Coin Line in a safe/fun lane (or arching over a low barrier!)
+            const coinLane = (type === 'low' && Math.random() > 0.4)
+                ? blockedLane
+                : lanes.filter(l => l !== blockedLane)[Math.floor(Math.random() * 2)];
+
+            const coinCount = 5;
+            for (let i = 0; i < coinCount; i++) {
+                const cz = zSpawn - 6 + i * 2.4;
+                let cy = 1.05;
+                if (coinLane === blockedLane && type === 'low') {
+                    // Coin arc over low jump barrier!
+                    const norm = (i - 2) / 2;
+                    cy = 2.6 - norm * norm * 1.3;
+                }
+                createCoin(coinLane * state.laneWidth, cy, cz);
+            }
+
+            // Occasional Magnet Power-up!
+            if (Math.random() < 0.14) {
+                const magLane = lanes.filter(l => l !== blockedLane)[0];
+                createMagnet(magLane * state.laneWidth, 1.35, zSpawn - 10);
+            }
+        }
+
+        function createObstacle(lane, z, type, worldId) {
+            const g = new THREE.Group();
+            const x = lane * state.laneWidth;
+            g.position.set(x, 0, z);
+
+            if (type === 'low') {
+                // Low Hurdle (Jump Over!)
+                const barColor = worldId === 'final' ? 0xf43f5e : 0xef4444;
+                const bar = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.4, 0.95, 0.75),
+                    new THREE.MeshStandardMaterial({ color: barColor, roughness: 0.4 })
+                );
+                bar.position.y = 0.52;
+                bar.castShadow = true;
+                const stripe = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.45, 0.22, 0.8),
+                    new THREE.MeshBasicMaterial({ color: 0xfef08a })
+                );
+                stripe.position.y = 0.72;
+                g.add(bar, stripe);
+            } else if (type === 'high') {
+                // Overhead Arch (Slide Under!)
+                const postMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
+                const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 3.1, 8), postMat);
+                postL.position.set(-1.15, 1.55, 0);
+                const postR = postL.clone();
+                postR.position.x = 1.15;
+                const beam = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.6, 1.35, 0.7),
+                    new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x4c1d95, emissiveIntensity: 0.25, roughness: 0.35 })
+                );
+                beam.position.y = 2.45;
+                beam.castShadow = true;
+                g.add(postL, postR, beam);
+            } else {
+                // Tall Blocker (Dodge Left/Right!)
+                const blockColor = worldId === 'desert' ? 0xb45309 : worldId === 'snow' ? 0x0284c7 : worldId === 'final' ? 0xdb2777 : 0xf97316;
+                const box = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.2, 2.8, 1.6),
+                    new THREE.MeshStandardMaterial({ color: blockColor, roughness: 0.45 })
+                );
+                box.position.y = 1.4;
+                box.castShadow = true;
+                const topTrim = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.3, 0.28, 1.7),
+                    new THREE.MeshBasicMaterial({ color: 0xfde047 })
+                );
+                topTrim.position.y = 2.75;
+                g.add(box, topTrim);
+            }
+
+            scene.add(g);
+            obstacles.push({ mesh: g, lane, type, passed: false });
+        }
+
+        function createCoin(x, y, z) {
+            const mesh = new THREE.Mesh(coinGeo, coinMat);
+            mesh.rotation.z = Math.PI / 2;
+            mesh.position.set(x, y, z);
+            scene.add(mesh);
+            coinsPool.push({ mesh, collected: false });
+        }
+
+        function createMagnet(x, y, z) {
+            const mesh = new THREE.Mesh(
+                new THREE.TorusGeometry(0.5, 0.16, 10, 20, Math.PI * 1.2),
+                new THREE.MeshStandardMaterial({ color: 0xec4899, emissive: 0xbe185d, emissiveIntensity: 0.6 })
+            );
+            mesh.position.set(x, y, z);
+            scene.add(mesh);
+            magnetPowerups.push({ mesh, collected: false });
+        }
+
+        function spawnSparkleBurst(pos, colorHex = 0xfacc15, count = 14) {
+            for (let i = 0; i < count; i++) {
+                const p = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(0.16, 0),
+                    new THREE.MeshBasicMaterial({ color: colorHex })
+                );
+                p.position.copy(pos);
+                const vel = new THREE.Vector3(
+                    (Math.random() - 0.5) * 9,
+                    Math.random() * 7 + 2,
+                    (Math.random() - 0.5) * 9
+                );
+                scene.add(p);
+                burstParticles.push({ mesh: p, vel, life: 0.65 });
+            }
+        }
+
+        // ----------------------------------------------------------------------------
+        // 8. PLAYER CONTROLS (KEYBOARD + SWIPE + DRAG CAMERA ORBIT)
+        // ----------------------------------------------------------------------------
+        function handleMoveLeft() {
+            if (state.mode !== 'PLAYING') return;
+            if (state.lane > -1) {
+                state.lane--;
+                playSfx('slide');
+            }
+        }
+
+        function handleMoveRight() {
+            if (state.mode !== 'PLAYING') return;
+            if (state.lane < 1) {
+                state.lane++;
+                playSfx('slide');
+            }
+        }
+
+        function handleJump() {
+            if (state.mode !== 'PLAYING') return;
+            if (!state.isJumping) {
+                state.isJumping = true;
+                state.isSliding = false;
+                state.velocityY = 15.8;
+                playSfx('jump');
+            }
+        }
+
+        function handleSlide() {
+            if (state.mode !== 'PLAYING') return;
+            if (state.isJumping) {
+                // Fast fall slam!
+                state.velocityY = -24;
+            }
+            state.isSliding = true;
+            state.slideTimer = 0.65;
+            playSfx('slide');
+        }
+
+        function setupInputListeners() {
+            window.addEventListener('keydown', (e) => {
+                if (!state.audioInitialized) initAudio();
+                const key = e.key.toLowerCase();
+                if (key === 'h') {
+                    toggleCleanHud(!state.cleanHud);
+                    return;
+                }
+                if (key === 'escape' || key === 'p') {
+                    if (state.mode === 'PLAYING' || state.mode === 'PAUSED') togglePause();
+                    return;
+                }
+                if (state.mode !== 'PLAYING') return;
+                if (key === 'arrowleft' || key === 'a') handleMoveLeft();
+                else if (key === 'arrowright' || key === 'd') handleMoveRight();
+                else if (key === 'arrowup' || key === 'w' || key === ' ') {
+                    e.preventDefault();
+                    handleJump();
+                } else if (key === 'arrowdown' || key === 's') handleSlide();
+            });
+
+            // Mouse & Touch Camera Drag + Gameplay Swipes on Canvas
+            const dom = renderer.domElement;
+            let touchStartX = 0, touchStartY = 0, swipeConsumed = false;
+
+            dom.addEventListener('mousedown', (e) => {
+                if (!state.audioInitialized) initAudio();
+                state.isDragging = true;
+                state.dragStartX = e.clientX;
+                state.dragStartY = e.clientY;
+            });
+
+            window.addEventListener('mouseup', () => {
+                state.isDragging = false;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!state.isDragging) return;
+                const dx = e.clientX - state.dragStartX;
+                const dy = e.clientY - state.dragStartY;
+                state.dragStartX = e.clientX;
+                state.dragStartY = e.clientY;
+
+                if (state.mode === 'STORE') {
+                    state.storeRotationY += dx * 0.015;
+                } else {
+                    state.orbitYaw = THREE.MathUtils.clamp(state.orbitYaw - dx * 0.006, -1.3, 1.3);
+                    state.orbitPitch = THREE.MathUtils.clamp(state.orbitPitch + dy * 0.004, -0.35, 0.55);
+                }
+            });
+
+            dom.addEventListener('touchstart', (e) => {
+                if (!state.audioInitialized) initAudio();
+                if (e.touches.length === 1) {
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                    state.dragStartX = touchStartX;
+                    state.dragStartY = touchStartY;
+                    state.isDragging = true;
+                    swipeConsumed = false;
+                }
+            }, { passive: true });
+
+            dom.addEventListener('touchmove', (e) => {
+                if (e.touches.length !== 1) return;
+                const cx = e.touches[0].clientX;
+                const cy = e.touches[0].clientY;
+
+                if (state.mode === 'STORE') {
+                    const dx = cx - state.dragStartX;
+                    state.storeRotationY += dx * 0.018;
+                    state.dragStartX = cx;
+                } else if (state.mode === 'PLAYING' && !swipeConsumed) {
+                    const dx = cx - touchStartX;
+                    const dy = cy - touchStartY;
+                    if (Math.abs(dx) > 32 || Math.abs(dy) > 32) {
+                        swipeConsumed = true;
+                        if (Math.abs(dx) > Math.abs(dy)) {
+                            if (dx > 0) handleMoveRight();
+                            else handleMoveLeft();
+                        } else {
+                            if (dy < 0) handleJump();
+                            else handleSlide();
+                        }
+                    }
+                } else if (state.mode !== 'PLAYING') {
+                    const dx = cx - state.dragStartX;
+                    state.orbitYaw = THREE.MathUtils.clamp(state.orbitYaw - dx * 0.008, -1.2, 1.2);
+                    state.dragStartX = cx;
+                }
+            }, { passive: true });
+
+            dom.addEventListener('touchend', () => {
+                state.isDragging = false;
+            });
+        }
+
+        // ----------------------------------------------------------------------------
+        // 9. UI FLOW, STORE, WORLD MAP & MOVIE SCENES (1–7)
+        // ----------------------------------------------------------------------------
+        function hideAllOverlays() {
+            ['menu-overlay', 'gameplay-hud', 'store-overlay', 'worldmap-overlay', 'status-modal', 'cinematic-overlay', 'touch-controls', 'lower-third'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            hideDialogue();
+        }
+
+        function updateCoinDisplays() {
+            document.getElementById('menu-coins').textContent = state.coins;
+            document.getElementById('hud-coins').textContent = state.coins;
+            document.getElementById('store-coins').textContent = state.coins;
+            document.getElementById('map-coins').textContent = state.coins;
+        }
+
+        function showToast(text) {
+            const el = document.getElementById('toast-msg');
+            el.textContent = text;
+            el.classList.remove('hidden');
+            clearTimeout(el._timer);
+            el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+        }
+
+        function triggerFlash() {
+            const f = document.getElementById('screen-flash');
+            f.classList.remove('flash-active');
+            void f.offsetWidth;
+            f.classList.add('flash-active');
+        }
+
+        function showDialogue(text, duration = 4500) {
+            const box = document.getElementById('dialogue-box');
+            document.getElementById('dialogue-text').textContent = text;
+            box.classList.remove('hidden');
+            clearTimeout(state.dialogueTimeout);
+            state.dialogueTimeout = setTimeout(() => {
+                box.classList.add('hidden');
+            }, duration);
+        }
+
+        function hideDialogue() {
+            clearTimeout(state.dialogueTimeout);
+            document.getElementById('dialogue-box').classList.add('hidden');
+        }
+
+        function showLowerThird(tag, title) {
+            const lt = document.getElementById('lower-third');
+            document.getElementById('lt-tag').textContent = tag;
+            document.getElementById('lt-title').textContent = title;
+            lt.classList.remove('hidden');
+            clearTimeout(lt._timer);
+            lt._timer = setTimeout(() => lt.classList.add('hidden'), 3600);
+        }
+
+        function returnToMenu() {
+            hideAllOverlays();
+            clearRunEntities();
+            state.mode = 'MENU';
+            state.orbitYaw = 0;
+            state.orbitPitch = 0;
+            storePedestalGroup.visible = false;
+            endingPortalGroup.visible = false;
+            storeSpotlight.intensity = 0;
+
+            applyWorldTheme(WORLDS[state.currentWorldIndex]);
+            applyOutfitToPlayer(state.currentOutfitId);
+            playerGroup.position.set(0, 0, 0);
+            playerGroup.rotation.set(0, Math.PI, 0); // Face Camera happily!
+
+            document.getElementById('menu-overlay').classList.remove('hidden');
+            updateCoinDisplays();
+            setMusicMode('menu');
+        }
+
+        function startAdventureRun(worldIndex = state.currentWorldIndex, sceneLabel = null) {
+            if (!state.audioInitialized) initAudio();
+            hideAllOverlays();
+            clearRunEntities();
+
+            state.currentWorldIndex = worldIndex;
+            const world = WORLDS[worldIndex];
+            applyWorldTheme(world);
+            applyOutfitToPlayer(state.currentOutfitId);
+
+            storePedestalGroup.visible = false;
+            endingPortalGroup.visible = false;
+            storeSpotlight.intensity = 0;
+
+            // Reset player run physics
+            state.mode = 'PLAYING';
+            state.runCoins = 0;
+            state.distance = 0;
+            state.speed = world.baseSpeed;
+            state.lane = 0;
+            state.playerX = 0;
+            state.playerY = 0;
+            state.velocityY = 0;
+            state.isJumping = false;
+            state.isSliding = false;
+            state.magnetTimer = 0;
+            state.invincibleTimer = 1.0;
+            state.orbitYaw = 0;
+            state.orbitPitch = 0;
+            state.lastDialogueMilestone = -1;
+            spawnTimer = 0.6;
+
+            playerGroup.position.set(0, 0, 0);
+            playerGroup.rotation.set(0, 0, 0); // Face down the road (-Z)
+
+            if (!state.cleanHud) {
+                document.getElementById('gameplay-hud').classList.remove('hidden');
+                document.getElementById('touch-controls').classList.remove('hidden');
+            }
+            document.getElementById('hud-scene-label').textContent = sceneLabel || world.bnName;
+            updateCoinDisplays();
+            setMusicMode(world.id === 'final' ? 'final' : 'run');
+
+            // Opening Dialogue matching Movie Script
+            if (world.id === 'starter') {
+                showDialogue('ওকে লু-লু, টাইম টু শাইন! থ্রি... টু... ওয়ান... লেটস গো!', 3800);
+            } else if (world.id === 'desert') {
+                showDialogue('ওয়াও! Desert Road! এই সোনালি রাস্তায় দৌড়ানোর মজাই আলাদা!', 4000);
+            } else if (world.id === 'forest') {
+                showDialogue('Forest Road! চারপাশে শুধু সবুজ গাছপালা আর অ্যাডভেঞ্চার!', 4000);
+            } else if (world.id === 'snow') {
+                showDialogue('Snow Road! উহু, বেশ ঠান্ডা! রাস্তা পিছলা, তবুও কয়েন একটাও ছাড়বো না!', 4200);
+            } else if (world.id === 'final') {
+                showDialogue('নতুন পোশাক, নতুন শক্তি... সামনে সবচেয়ে কঠিন রাস্তা! ফোকাস লু-লু, ফোকাস!', 4500);
+            }
+        }
+
+        // -------------------- 3D STORE (SCENE 3) --------------------
+        function openStore() {
+            if (!state.audioInitialized) initAudio();
+            hideAllOverlays();
+            clearRunEntities();
+            state.mode = 'STORE';
+            state.previewOutfitId = state.currentOutfitId;
+            state.storeRotationY = 0.25;
+
+            // Cozy spotlight stage feel
+            scene.background = new THREE.Color(0x1e1b4b);
+            scene.fog = new THREE.FogExp2(0x1e1b4b, 0.025);
+            storePedestalGroup.visible = true;
+            endingPortalGroup.visible = false;
+            storeSpotlight.intensity = 1.8;
+
+            playerGroup.position.set(0, 0, 0);
+            applyOutfitToPlayer(state.previewOutfitId);
+
+            document.getElementById('store-overlay').classList.remove('hidden');
+            renderStoreItems();
+            updateCoinDisplays();
+            setMusicMode('store');
+            showDialogue('ওহ! এই স্টোরটা তো দারুণ! কত সুন্দর সুন্দর হুডি, জ্যাকেট আর স্পেশাল কস্টিউম!', 4500);
+        }
+
+        function closeStore() {
+            applyOutfitToPlayer(state.currentOutfitId);
+            returnToMenu();
+        }
+
+        function renderStoreItems() {
+            const grid = document.getElementById('store-items-grid');
+            grid.innerHTML = '';
+
+            OUTFITS.forEach(item => {
+                const owned = state.unlockedOutfits.includes(item.id);
+                const equipped = state.currentOutfitId === item.id;
+                const previewing = state.previewOutfitId === item.id;
+
+                const card = document.createElement('div');
+                card.className = `shrink-0 w-44 sm:w-48 rounded-2xl p-3 border-2 transition cursor-pointer flex flex-col justify-between ${
+                    previewing ? 'bg-indigo-900/90 border-yellow-300 shadow-lg scale-[1.02]' : 'bg-slate-800/85 border-white/15 hover:border-white/40'
+                }`;
+
+                card.onclick = () => {
+                    state.previewOutfitId = item.id;
+                    applyOutfitToPlayer(item.id);
+                    playSfx('slide');
+                    renderStoreItems();
+                    if (!owned && item.id === 'hoodie') showDialogue('হুম... এই স্ট্রিট হুডিটা কিন্তু দারুণ স্টাইলিশ!', 3200);
+                    else if (!owned && item.id === 'jacket') showDialogue('আহা! এই জ্যাকেট আর জুতাটাই আমার জন্য পারফেক্ট!', 3500);
+                    else if (item.id === 'special') showDialogue('ওয়াও! Golden Legend Special Costume! এটাই তো আমার স্বপ্ন!', 3800);
+                };
+
+                let btnHtml = '';
+                if (equipped) {
+                    btnHtml = `<div class="mt-2 bg-emerald-600 text-white text-xs font-bold py-1.5 rounded-xl text-center">✅ EQUIPPED</div>`;
+                } else if (owned) {
+                    btnHtml = `<button onclick="event.stopPropagation(); equipOutfit('${item.id}')" class="mt-2 w-full bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold py-1.5 rounded-xl">WEAR NOW</button>`;
+                } else {
+                    const canAfford = state.coins >= item.cost;
+                    btnHtml = `<button onclick="event.stopPropagation(); buyOutfit('${item.id}')" class="mt-2 w-full ${canAfford ? 'bg-amber-400 hover:bg-amber-300 text-amber-950' : 'bg-slate-700 text-slate-400'} text-xs font-bold py-1.5 rounded-xl">🪙 BUY (${item.cost})</button>`;
+                }
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-2xl">${item.icon}</span>
+                            <span class="text-[10px] bg-white/10 text-sky-200 px-2 py-0.5 rounded-full font-semibold">${item.tag}</span>
+                        </div>
+                        <div class="text-white font-bold text-sm mt-1.5">${item.name}</div>
+                    </div>
+                    ${btnHtml}
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function buyOutfit(id) {
+            const item = OUTFITS.find(o => o.id === id);
+            if (!item) return;
+            if (state.coins < item.cost) {
+                showToast(`আরও ${item.cost - state.coins} কয়েন লাগবে! দৌড়ে কয়েন জমাও 🪙`);
+                return;
+            }
+            state.coins -= item.cost;
+            state.unlockedOutfits.push(id);
+            state.currentOutfitId = id;
+            state.previewOutfitId = id;
+            saveProgress();
+            updateCoinDisplays();
+            applyOutfitToPlayer(id);
+            renderStoreItems();
+            playSfx('buy');
+            triggerFlash();
+            spawnSparkleBurst(new THREE.Vector3(0, 1.6, 0), 0xfacc15, 28);
+            showDialogue('একদম প্রো রানার লাগছে! এবার নতুন রাস্তাগুলো জয় করার পালা!', 4200);
+        }
+
+        function equipOutfit(id) {
+            state.currentOutfitId = id;
+            state.previewOutfitId = id;
+            saveProgress();
+            applyOutfitToPlayer(id);
+            renderStoreItems();
+            playSfx('coin');
+            spawnSparkleBurst(new THREE.Vector3(0, 1.6, 0), 0x38bdf8, 16);
+        }
+
+        // -------------------- WORLD MAP (SCENE 4) --------------------
+        function openWorldMap() {
+            if (!state.audioInitialized) initAudio();
+            document.getElementById('worldmap-overlay').classList.remove('hidden');
+            updateCoinDisplays();
+            renderWorldMap();
+        }
+
+        function closeWorldMap() {
+            document.getElementById('worldmap-overlay').classList.add('hidden');
+        }
+
+        function renderWorldMap() {
+            const grid = document.getElementById('worldmap-grid');
+            grid.innerHTML = '';
+
+            WORLDS.forEach((w, idx) => {
+                const unlocked = state.unlockedWorlds.includes(w.id);
+                const card = document.createElement('div');
+                card.className = `rounded-2xl p-4 border-2 flex flex-col justify-between transition ${
+                    unlocked ? 'bg-slate-800/90 border-sky-400/50 hover:border-yellow-300' : 'bg-slate-900/90 border-white/10'
+                }`;
+
+                let actionBtn = '';
+                if (unlocked) {
+                    actionBtn = `<button onclick="closeWorldMap(); startAdventureRun(${idx})" class="mt-3 w-full btn-game btn-green py-2 text-sm">▶️ RUN THIS ROAD</button>`;
+                } else {
+                    const canAfford = state.coins >= w.cost;
+                    actionBtn = `<button onclick="unlockWorld(${idx})" class="mt-3 w-full btn-game ${canAfford ? 'btn-gold' : 'bg-slate-700 text-slate-300 border-slate-500'} py-2 text-sm">🔓 UNLOCK (🪙 ${w.cost})</button>`;
+                }
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-3xl">${w.icon}</span>
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${unlocked ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                                ${unlocked ? 'UNLOCKED' : 'LOCKED'}
+                            </span>
+                        </div>
+                        <h3 class="text-white font-bold text-lg mt-2">${w.name}</h3>
+                        <p class="text-xs text-slate-300 mt-0.5">${w.desc}</p>
+                        <div class="text-[11px] text-sky-300 mt-2">Target Goal: ${w.targetDist}m</div>
+                    </div>
+                    ${actionBtn}
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function unlockWorld(idx) {
+            const w = WORLDS[idx];
+            if (state.coins < w.cost) {
+                showToast(`আরও ${w.cost - state.coins} কয়েন জমাও! (অথবা Movie Mode থেকে কয়েন নাও)`);
+                return;
+            }
+            state.coins -= w.cost;
+            state.unlockedWorlds.push(w.id);
+            saveProgress();
+            updateCoinDisplays();
+            renderWorldMap();
+            playSfx('unlock');
+            triggerFlash();
+            closeWorldMap();
+            showLowerThird('NEW ROAD UNLOCKED', w.name.toUpperCase());
+            startAdventureRun(idx);
+        }
+
+        // -------------------- MOVIE DIRECTOR STUDIO & SCENES 1-7 --------------------
+        function openDirectorModal() {
+            if (state.mode === 'PLAYING') {
+                state.mode = 'PAUSED';
+            }
+            document.getElementById('director-modal').classList.remove('hidden');
+            syncDirectorButtons();
+        }
+
+        function closeDirectorModal() {
+            document.getElementById('director-modal').classList.add('hidden');
+            if (state.mode === 'PAUSED') state.mode = 'PLAYING';
+        }
+
+        function syncDirectorButtons() {
+            const lb = document.getElementById('dir-btn-letterbox');
+            lb.classList.toggle('border-yellow-400', state.letterbox);
+            lb.classList.toggle('bg-purple-800', state.letterbox);
+
+            const sf = document.getElementById('dir-btn-safe');
+            sf.classList.toggle('border-emerald-400', state.cinemaSafeMode);
+            sf.classList.toggle('bg-emerald-900', state.cinemaSafeMode);
+        }
+
+        function toggleLetterbox(forceVal) {
+            state.letterbox = typeof forceVal === 'boolean' ? forceVal : !state.letterbox;
+            document.getElementById('cinema-top').classList.toggle('active', state.letterbox);
+            document.getElementById('cinema-bottom').classList.toggle('active', state.letterbox);
+            syncDirectorButtons();
+        }
+
+        function toggleCleanHud(hide) {
+            state.cleanHud = hide;
+            document.getElementById('btn-restore-hud').classList.toggle('hidden', !hide);
+            if (state.mode === 'PLAYING') {
+                document.getElementById('gameplay-hud').classList.toggle('hidden', hide);
+                document.getElementById('touch-controls').classList.toggle('hidden', hide);
+            }
+            if (hide) showToast('Clean Recording Mode ON! Press "H" or top-right button to show UI.');
+        }
+
+        function toggleCinemaSafeMode() {
+            state.cinemaSafeMode = !state.cinemaSafeMode;
+            syncDirectorButtons();
+            showToast(state.cinemaSafeMode ? '🛡️ No-Fail Cinema Mode ON (Perfect for Recording!)' : 'Standard Challenge Mode ON');
+        }
+
+        function setCameraPreset(preset) {
+            state.cameraPreset = preset;
+            state.orbitYaw = 0;
+            state.orbitPitch = 0;
+            showToast(`🎥 Camera: ${preset.toUpperCase()}`);
+        }
+
+        function addDirectorCoins() {
+            state.coins += 500;
+            saveProgress();
+            updateCoinDisplays();
+            playSfx('buy');
+            showToast('💰 +500 Director Coins Added!');
+        }
+
+        function launchMovieScene(sceneNum) {
+            if (!state.audioInitialized) initAudio();
+            document.getElementById('director-modal').classList.add('hidden');
+            state.activeSceneNum = sceneNum;
+            toggleLetterbox(true);
+
+            if (sceneNum === 1) {
+                // SCENE 1: INTRO & MOVIE TITLE
+                hideAllOverlays();
+                clearRunEntities();
+                state.mode = 'INTRO_CINEMATIC';
+                state.cinematicTime = 0;
+                storePedestalGroup.visible = false;
+                endingPortalGroup.visible = false;
+                applyWorldTheme(WORLDS[0]);
+                applyOutfitToPlayer('basic');
+                playerGroup.position.set(0, 0, 0);
+                playerGroup.rotation.set(0, Math.PI, 0);
+                document.getElementById('cinematic-overlay').classList.remove('hidden');
+                document.getElementById('cinematic-title-wrap').classList.add('hidden');
+                setMusicMode('menu');
+                playSfx('boom');
+                showDialogue('হ্যালো বন্ধুরা! এই বিশাল আর রঙিন দুনিয়াটা দেখছো? আজ আমি সব রাস্তা আনলক করবো আর সেই স্পেশাল কস্টিউম জয় করবো!', 6500);
+            } else if (sceneNum === 2) {
+                // SCENE 2: FIRST RUN
+                state.currentOutfitId = 'basic';
+                startAdventureRun(0, 'Scene 2 • First Run');
+            } else if (sceneNum === 3) {
+                // SCENE 3: THE STORE
+                openStore();
+            } else if (sceneNum === 4) {
+                // SCENE 4: NEW ROAD UNLOCK SHOWCASE (Desert -> Forest -> Snow)
+                hideAllOverlays();
+                clearRunEntities();
+                state.mode = 'ROAD_SHOWCASE';
+                state.cinematicTime = 0;
+                state.showcaseStage = 0;
+                storePedestalGroup.visible = false;
+                endingPortalGroup.visible = false;
+                applyOutfitToPlayer('jacket');
+                playerGroup.position.set(0, 0, 0);
+                playerGroup.rotation.set(0, 0, 0);
+                document.getElementById('cinematic-overlay').classList.remove('hidden');
+                document.getElementById('cinematic-title-wrap').classList.add('hidden');
+                triggerRoadShowcaseStage(1); // Start with Desert
+            } else if (sceneNum === 5) {
+                // SCENE 5: BIG ADVENTURE (High speed in Forest/Snow with Jacket)
+                state.currentOutfitId = 'jacket';
+                if (!state.unlockedOutfits.includes('jacket')) state.unlockedOutfits.push('jacket');
+                startAdventureRun(2, 'Scene 5 • Big Adventure');
+            } else if (sceneNum === 6) {
+                // SCENE 6: FINAL CHALLENGE (Special Costume + Final Road)
+                state.currentOutfitId = 'special';
+                if (!state.unlockedOutfits.includes('special')) state.unlockedOutfits.push('special');
+                startAdventureRun(4, 'Scene 6 • Final Challenge');
+            } else if (sceneNum === 7) {
+                // SCENE 7: EPIC ENDING (New World Horizon + TO BE CONTINUED...)
+                startEndingCinematic();
+            }
+        }
+
+        function triggerRoadShowcaseStage(worldIdx) {
+            const w = WORLDS[worldIdx];
+            applyWorldTheme(w);
+            triggerFlash();
+            playSfx('unlock');
+            showLowerThird('NEW ROAD UNLOCKED', w.name.toUpperCase());
+            if (worldIdx === 1) showDialogue('ওয়াও! প্রথমেই Desert Road! সোনালি বালির ওপর দৌড়ানোর মজাই আলাদা!', 4500);
+            else if (worldIdx === 2) showDialogue('আর এবার... Forest Road! চারপাশে শুধু সবুজ গাছপালা আর পাখির ডাক!', 4500);
+            else if (worldIdx === 3) showDialogue('বরফ! Snow Road আনলক হয়ে গেছে! ভালোই হলো নতুন জ্যাকেটটা পরে এসেছি!', 4500);
+        }
+
+        function startEndingCinematic() {
+            hideAllOverlays();
+            clearRunEntities();
+            toggleLetterbox(true);
+            state.mode = 'ENDING_CINEMATIC';
+            state.cinematicTime = 0;
+
+            applyWorldTheme(WORLDS[4]);
+            applyOutfitToPlayer('special');
+            storePedestalGroup.visible = false;
+            endingPortalGroup.visible = true;
+
+            playerGroup.position.set(0, 0, 0);
+            playerGroup.rotation.set(0, 0, 0); // Looking toward the New World Portal!
+
+            document.getElementById('cinematic-overlay').classList.remove('hidden');
+            document.getElementById('cinematic-title-wrap').classList.add('hidden');
+            setMusicMode('ending');
+            playSfx('boom');
+            showDialogue('সব রাস্তা পেরিয়ে এলাম, স্বপ্নটাও পূরণ হলো। কিন্তু দেখো... দিগন্তের ওপারে আরও এক অজানা দুনিয়া আমাদের ডাকছে! এটা তো কেবল শুরু!', 7200);
+        }
+
+        function exitCinematicToMenu() {
+            if (state.mode === 'INTRO_CINEMATIC') {
+                // Smoothly go right into Scene 2 First Run!
+                state.currentOutfitId = 'basic';
+                startAdventureRun(0, 'Scene 2 • First Run');
+            } else if (state.mode === 'ROAD_SHOWCASE') {
+                state.currentOutfitId = 'jacket';
+                startAdventureRun(1, 'Desert Road');
+            } else {
+                toggleLetterbox(false);
+                returnToMenu();
+            }
+        }
+
+        // -------------------- PAUSE / CRASH / STAGE COMPLETE --------------------
+        function togglePause() {
+            if (state.mode === 'PLAYING') {
+                state.mode = 'PAUSED';
+                showStatusModal('⏸️', 'GAME PAUSED', 'তোমার অ্যাডভেঞ্চার এখন বিরতিতে আছে।', [
+                    { text: '▶️ Resume Run', cls: 'btn-gold', fn: () => { document.getElementById('status-modal').classList.add('hidden'); state.mode = 'PLAYING'; } },
+                    { text: '👕 Visit 3D Store', cls: 'btn-blue', fn: () => openStore() },
+                    { text: '🏠 Main Menu', cls: 'btn-red', fn: () => returnToMenu() }
+                ]);
+            } else if (state.mode === 'PAUSED') {
+                document.getElementById('status-modal').classList.add('hidden');
+                state.mode = 'PLAYING';
+            }
+        }
+
+        function handleCrash() {
+            state.mode = 'CRASHED';
+            playSfx('crash');
+            saveProgress();
+            showStatusModal('💥', 'OOPS! OBSTACLE HIT!', 'পড়ে গেলেও হার মানবো না! আবার উঠে দৌড় শুরু করো!', [
+                { text: '🔄 Try Again', cls: 'btn-gold', fn: () => startAdventureRun(state.currentWorldIndex) },
+                { text: '👕 Open 3D Store', cls: 'btn-blue', fn: () => openStore() },
+                { text: '🗺️ World Roads', cls: 'btn-green', fn: () => { document.getElementById('status-modal').classList.add('hidden'); openWorldMap(); } }
+            ]);
+        }
+
+        function handleStageComplete() {
+            state.mode = 'VICTORY';
+            const world = WORLDS[state.currentWorldIndex];
+            const bonus = 50 + state.currentWorldIndex * 25;
+            state.coins += bonus;
+            saveProgress();
+            updateCoinDisplays();
+            playSfx('unlock');
+            triggerFlash();
+            spawnSparkleBurst(playerGroup.position.clone().add(new THREE.Vector3(0, 2, 0)), 0xfacc15, 35);
+
+            // If Final Challenge is completed, trigger Scene 7 Ending option!
+            if (world.id === 'final') {
+                showStatusModal('🏆', 'FINAL CHALLENGE COMPLETE!', `তুমি জয়ী হয়েছো! +${bonus} বোনাস কয়েন! এবার দেখো সিনেমার এপিক Ending!`, [
+                    { text: '🎬 Watch Scene 7 Ending!', cls: 'btn-gold', fn: () => startEndingCinematic() },
+                    { text: '🏠 Main Menu', cls: 'btn-blue', fn: () => returnToMenu() }
+                ]);
+                return;
+            }
+
+            const nextWorld = WORLDS[state.currentWorldIndex + 1];
+            const btns = [];
+            if (nextWorld) {
+                if (!state.unlockedWorlds.includes(nextWorld.id)) {
+                    state.unlockedWorlds.push(nextWorld.id);
+                    saveProgress();
+                }
+                btns.push({ text: `🚀 Next: ${nextWorld.name}`, cls: 'btn-gold', fn: () => startAdventureRun(state.currentWorldIndex + 1) });
+            }
+            btns.push({ text: '👕 Go To 3D Store', cls: 'btn-blue', fn: () => openStore() });
+            btns.push({ text: '🏠 Main Menu', cls: 'btn-purple', fn: () => returnToMenu() });
+
+            showStatusModal('🎉', `${world.name} COMPLETE!`, `অসাধারণ রান! বোনাস পেয়েছো +${bonus} 🪙 এবং পরের রাস্তা আনলক হয়েছে!`, btns);
+        }
+
+        function showStatusModal(emoji, title, desc, buttons) {
+            document.getElementById('status-emoji').textContent = emoji;
+            document.getElementById('status-title').textContent = title;
+            document.getElementById('status-desc').textContent = desc;
+            document.getElementById('status-run-coins').textContent = `🪙 ${state.runCoins}`;
+            document.getElementById('status-run-dist').textContent = `${Math.floor(state.distance)}m`;
+
+            const container = document.getElementById('status-buttons');
+            container.innerHTML = '';
+            buttons.forEach(b => {
+                const btn = document.createElement('button');
+                btn.className = `btn-game ${b.cls} py-2.5 text-base`;
+                btn.textContent = b.text;
+                btn.onclick = b.fn;
+                container.appendChild(btn);
+            });
+            document.getElementById('status-modal').classList.remove('hidden');
+        }
+
+        // ----------------------------------------------------------------------------
+        // 10. MAIN GAME & ANIMATION LOOP
+        // ----------------------------------------------------------------------------
+        function updateCharacterAnimation(time, dt, isRunning) {
+            const p = playerParts;
+            if (p.auraRing.visible) {
+                p.auraRing.rotation.z = time * 2.5;
+            }
+
+            if (isRunning) {
+                const runFreq = state.speed * 0.42;
+                if (state.isSliding) {
+                    // Duck/Roll Slide Pose
+                    p.bodyPivot.scale.y = THREE.MathUtils.lerp(p.bodyPivot.scale.y, 0.52, dt * 14);
+                    p.bodyPivot.rotation.x = THREE.MathUtils.lerp(p.bodyPivot.rotation.x, -0.55, dt * 14);
+                    p.legL.rotation.x = 0.6;
+                    p.legR.rotation.x = -0.3;
+                } else if (state.isJumping) {
+                    // Heroic Mid-Air Jump Pose
+                    p.bodyPivot.scale.y = THREE.MathUtils.lerp(p.bodyPivot.scale.y, 1.06, dt * 10);
+                    p.bodyPivot.rotation.x = THREE.MathUtils.lerp(p.bodyPivot.rotation.x, 0.15, dt * 10);
+                    p.legL.rotation.x = 0.7;
+                    p.legR.rotation.x = -0.5;
+                    p.armL.rotation.x = -1.2;
+                    p.armR.rotation.x = -1.2;
+                } else {
+                    // Energetic Cartoon Run Cycle
+                    p.bodyPivot.scale.y = THREE.MathUtils.lerp(p.bodyPivot.scale.y, 1.0, dt * 12);
+                    p.bodyPivot.rotation.x = THREE.MathUtils.lerp(p.bodyPivot.rotation.x, -0.12, dt * 10);
+                    const swing = Math.sin(time * runFreq);
+                    p.legL.rotation.x = swing * 0.95;
+                    p.legR.rotation.x = -swing * 0.95;
+                    p.armL.rotation.x = -swing * 0.85;
+                    p.armR.rotation.x = swing * 0.85;
+                    p.bodyPivot.position.y = Math.abs(Math.cos(time * runFreq)) * 0.16;
+                }
+
+                // Fluttering Cape
+                if (p.capePivot.visible) {
+                    p.capePivot.rotation.x = 0.45 + Math.sin(time * 16) * 0.18;
+                }
+            } else {
+                // Friendly Idle Breathing & Waving Pose (Menu / Store / Intro / Ending)
+                p.bodyPivot.scale.y = 1.0;
+                p.bodyPivot.rotation.x = 0;
+                p.bodyPivot.position.y = Math.sin(time * 2.5) * 0.04;
+                p.legL.rotation.x = 0;
+                p.legR.rotation.x = 0;
+                p.armL.rotation.x = Math.sin(time * 2) * 0.12;
+                p.armR.rotation.x = (state.mode === 'INTRO_CINEMATIC' || state.mode === 'MENU')
+                    ? -2.4 + Math.sin(time * 7) * 0.35 // Happy Wave!
+                    : -Math.sin(time * 2) * 0.12;
+                if (p.capePivot.visible) {
+                    p.capePivot.rotation.x = 0.15 + Math.sin(time * 3.5) * 0.08;
+                }
+            }
+        }
+
+        function updateTrackScroll(speed, dt) {
+            trackSegments.forEach(seg => {
+                seg.position.z += speed * dt;
+                if (seg.position.z > TRACK_SEG_LENGTH + 14) {
+                    seg.position.z -= TRACK_SEG_LENGTH * TRACK_SEG_COUNT;
+                }
+            });
+
+            // Scroll environment particles (Snowfall / Fireflies / Starlight)
+            if (envParticles && envParticles.visible) {
+                const posAttr = envParticles.geometry.attributes.position;
+                const worldId = WORLDS[state.currentWorldIndex].id;
+                for (let i = 0; i < posAttr.count; i++) {
+                    let y = posAttr.getY(i);
+                    let z = posAttr.getZ(i);
+                    z += speed * 0.7 * dt;
+                    if (worldId === 'snow') y -= 4.5 * dt;
+                    else y += Math.sin(clock.elapsedTime + i) * 0.5 * dt;
+
+                    if (y < 0) y = 20;
+                    if (z > 20) z = -70;
+                    posAttr.setY(i, y);
+                    posAttr.setZ(i, z);
+                }
+                posAttr.needsUpdate = true;
+            }
+        }
+
+        function updateBurstParticles(dt) {
+            for (let i = burstParticles.length - 1; i >= 0; i--) {
+                const bp = burstParticles[i];
+                bp.life -= dt;
+                bp.vel.y -= 18 * dt;
+                bp.mesh.position.addScaledVector(bp.vel, dt);
+                bp.mesh.rotation.x += 6 * dt;
+                bp.mesh.scale.setScalar(Math.max(0.01, bp.life * 1.4));
+                if (bp.life <= 0) {
+                    scene.remove(bp.mesh);
+                    burstParticles.splice(i, 1);
+                }
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const t = clock.elapsedTime;
+
+            updateBurstParticles(dt);
+
+            if (state.mode === 'MENU') {
+                updateCharacterAnimation(t, dt, false);
+                updateTrackScroll(5, dt);
+                const camX = Math.sin(t * 0.35 + state.orbitYaw) * 4.5;
+                const camZ = Math.cos(t * 0.35 + state.orbitYaw) * 4.5 + 2.2;
+                camera.position.lerp(new THREE.Vector3(camX, 2.7 + state.orbitPitch * 2, camZ), dt * 4);
+                camera.lookAt(0, 1.5, 0);
+            } else if (state.mode === 'STORE') {
+                updateCharacterAnimation(t, dt, false);
+                playerGroup.rotation.y = Math.PI + state.storeRotationY;
+                if (!state.isDragging) state.storeRotationY += dt * 0.35; // Gentle 360 Showcase spin
+                storePedestalGroup.rotation.y = t * 0.6;
+                camera.position.lerp(new THREE.Vector3(0, 2.15, 5.4), dt * 6);
+                camera.lookAt(0, 1.45, 0);
+            } else if (state.mode === 'INTRO_CINEMATIC') {
+                // Scene 1 Automated Cinematic Camera Sweep & Title Reveal
+                state.cinematicTime += dt;
+                updateCharacterAnimation(t, dt, false);
+                updateTrackScroll(4, dt);
+
+                const angle = state.cinematicTime * 0.42;
+                const radius = Math.max(4.8, 12 - state.cinematicTime * 0.85);
+                camera.position.set(Math.sin(angle) * radius, 2.2 + Math.sin(state.cinematicTime * 0.6) * 1.2, Math.cos(angle) * radius);
+                camera.lookAt(0, 1.7, 0);
+
+                if (state.cinematicTime > 4.2 && document.getElementById('cinematic-title-wrap').classList.contains('hidden')) {
+                    document.getElementById('cinematic-main-text').textContent = 'HULULU RUN';
+                    document.getElementById('cinematic-sub-text').textContent = 'THE GREAT ADVENTURE';
+                    document.getElementById('cinematic-title-wrap').classList.remove('hidden');
+                    playSfx('unlock');
+                }
+            } else if (state.mode === 'ROAD_SHOWCASE') {
+                // Scene 4 Automated Flyover across Desert -> Forest -> Snow
+                state.cinematicTime += dt;
+                updateCharacterAnimation(t, dt, true);
+                updateTrackScroll(22, dt);
+
+                camera.position.set(Math.sin(t * 0.8) * 5.2, 3.6, 7.5 + Math.cos(t * 0.6) * 2);
+                camera.lookAt(0, 1.5, -8);
+
+                if (state.cinematicTime > 5.0 && state.showcaseStage === 0) {
+                    state.showcaseStage = 1;
+                    triggerRoadShowcaseStage(2); // Forest
+                } else if (state.cinematicTime > 10.0 && state.showcaseStage === 1) {
+                    state.showcaseStage = 2;
+                    triggerRoadShowcaseStage(3); // Snow
+                } else if (state.cinematicTime > 15.5) {
+                    exitCinematicToMenu();
+                }
+            } else if (state.mode === 'ENDING_CINEMATIC') {
+                // Scene 7 Epic Ending: Lulu faces New World Portal + Dramatic Slow Zoom + TO BE CONTINUED...
+                state.cinematicTime += dt;
+                updateCharacterAnimation(t, dt, false);
+                endingPortalGroup.rotation.z = t * 0.7;
+                endingPortalGroup.children[1].scale.setScalar(1 + Math.sin(t * 3) * 0.04);
+
+                const zoomZ = 7.5 - Math.min(state.cinematicTime * 0.4, 3.6);
+                const camX = Math.sin(state.cinematicTime * 0.25) * 2.6;
+                camera.position.lerp(new THREE.Vector3(camX, 2.4 + state.cinematicTime * 0.06, zoomZ), dt * 3);
+                camera.lookAt(0, 2.6, -15);
+
+                if (state.cinematicTime > 6.5 && document.getElementById('cinematic-title-wrap').classList.contains('hidden')) {
+                    document.getElementById('cinematic-main-text').textContent = 'HULULU RUN';
+                    document.getElementById('cinematic-sub-text').textContent = 'TO BE CONTINUED...';
+                    document.getElementById('cinematic-title-wrap').classList.remove('hidden');
+                    playSfx('boom');
+                }
+            } else if (state.mode === 'PLAYING') {
+                updateGameplay(t, dt);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function updateGameplay(t, dt) {
+            const world = WORLDS[state.currentWorldIndex];
+
+            // Gradual Speed Ramp
+            state.speed = Math.min(world.maxSpeed, state.speed + dt * 0.45);
+            state.distance += state.speed * dt * 0.55;
+
+            // Update Progress HUD
+            const pct = Math.min(100, (state.distance / world.targetDist) * 100);
+            document.getElementById('hud-distance').textContent = `${Math.floor(state.distance)}m / ${world.targetDist}m`;
+            document.getElementById('hud-progress-bar').style.width = `${pct}%`;
+
+            // Story Fun Dialogues mid-run!
+            if (state.distance > world.targetDist * 0.35 && state.lastDialogueMilestone < 1) {
+                state.lastDialogueMilestone = 1;
+                const lines = [
+                    'ওয়াও! কত কয়েন! স্পিড আরও বাড়ছে!',
+                    'ডানে... বামে... এবার একটা লম্বা জাম্প! ওহো, কী দারুণ!',
+                    'আরে আরে, এত বাধা একসাথে কোত্থেকে এলো?! আমাকে ধরতে পারবে না!'
+                ];
+                showDialogue(lines[Math.floor(Math.random() * lines.length)], 3400);
+            } else if (state.distance > world.targetDist * 0.78 && state.lastDialogueMilestone < 2) {
+                state.lastDialogueMilestone = 2;
+                showDialogue('প্রায় পৌঁছে গেছি! লাস্ট পুশ... ইয়াআআহ!', 3000);
+            }
+
+            // Stage Victory Check!
+            if (state.distance >= world.targetDist) {
+                handleStageComplete();
+                return;
+            }
+
+            // Horizontal Lane Movement with Cartoon Lean
+            const targetX = state.lane * state.laneWidth;
+            const prevX = state.playerX;
+            state.playerX = THREE.MathUtils.lerp(state.playerX, targetX, dt * 13);
+            const lateralVel = (state.playerX - prevX) / Math.max(dt, 0.001);
+            playerGroup.rotation.z = THREE.MathUtils.clamp(-lateralVel * 0.025, -0.28, 0.28);
+
+            // Vertical Jump Physics
+            if (state.isJumping) {
+                state.playerY += state.velocityY * dt;
+                state.velocityY -= 42 * dt;
+                if (state.playerY <= 0) {
+                    state.playerY = 0;
+                    state.isJumping = false;
+                    state.velocityY = 0;
+                }
+            }
+
+            // Slide Timer
+            if (state.isSliding) {
+                state.slideTimer -= dt;
+                if (state.slideTimer <= 0) state.isSliding = false;
+            }
+
+            // Invincibility & Magnet Timers
+            if (state.invincibleTimer > 0) state.invincibleTimer -= dt;
+            if (state.magnetTimer > 0) {
+                state.magnetTimer -= dt;
+                document.getElementById('hud-magnet').classList.remove('hidden');
+            } else {
+                document.getElementById('hud-magnet').classList.add('hidden');
+            }
+
+            playerGroup.position.set(state.playerX, state.playerY, 0);
+            updateCharacterAnimation(t, dt, true);
+            updateTrackScroll(state.speed, dt);
+
+            // Spawn Obstacles & Coins
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) {
+                spawnWave(-115);
+                spawnTimer = Math.max(0.72, 34 / state.speed);
+            }
+
+            // Update & Check Obstacles
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const ob = obstacles[i];
+                ob.mesh.position.z += state.speed * dt;
+
+                // Forgiving Hitbox Check
+                const dz = Math.abs(ob.mesh.position.z - playerGroup.position.z);
+                const dx = Math.abs(ob.mesh.position.x - playerGroup.position.x);
+                if (dz < 1.15 && dx < 1.15 && state.invincibleTimer <= 0) {
+                    let hit = false;
+                    if (ob.type === 'low' && state.playerY < 0.85) hit = true;
+                    else if (ob.type === 'high' && !state.isSliding && state.playerY < 2.2) hit = true;
+                    else if (ob.type === 'tall' && state.playerY < 2.4) hit = true;
+
+                    if (hit) {
+                        if (state.cinemaSafeMode) {
+                            // Cinema Safe Mode: Heroic Auto-Smash / Sparkle!
+                            spawnSparkleBurst(ob.mesh.position.clone().add(new THREE.Vector3(0, 1, 0)), 0x38bdf8, 16);
+                            scene.remove(ob.mesh);
+                            obstacles.splice(i, 1);
+                            playSfx('jump');
+                            continue;
+                        } else {
+                            handleCrash();
+                            return;
+                        }
+                    }
+                }
+
+                if (ob.mesh.position.z > 16) {
+                    scene.remove(ob.mesh);
+                    obstacles.splice(i, 1);
+                }
+            }
+
+            // Update & Collect Coins
+            for (let i = coinsPool.length - 1; i >= 0; i--) {
+                const c = coinsPool[i];
+                c.mesh.position.z += state.speed * dt;
+                c.mesh.rotation.x += 4.5 * dt;
+
+                // Coin Magnet Pull!
+                if (state.magnetTimer > 0 && c.mesh.position.z > -22 && c.mesh.position.z < 4) {
+                    c.mesh.position.lerp(new THREE.Vector3(state.playerX, state.playerY + 1.2, 0), dt * 10);
+                }
+
+                const dist = c.mesh.position.distanceTo(new THREE.Vector3(state.playerX, state.playerY + 1.1, 0));
+                if (dist < 1.55) {
+                    state.coins += 1;
+                    state.runCoins += 1;
+                    updateCoinDisplays();
+                    playSfx('coin');
+                    spawnSparkleBurst(c.mesh.position, 0xfacc15, 7);
+                    scene.remove(c.mesh);
+                    coinsPool.splice(i, 1);
+                    continue;
+                }
+
+                if (c.mesh.position.z > 14) {
+                    scene.remove(c.mesh);
+                    coinsPool.splice(i, 1);
+                }
+            }
+
+            // Update & Collect Magnets
+            for (let i = magnetPowerups.length - 1; i >= 0; i--) {
+                const m = magnetPowerups[i];
+                m.mesh.position.z += state.speed * dt;
+                m.mesh.rotation.y += 3.5 * dt;
+                const dist = m.mesh.position.distanceTo(new THREE.Vector3(state.playerX, state.playerY + 1.2, 0));
+                if (dist < 1.7) {
+                    state.magnetTimer = 7.5;
+                    playSfx('buy');
+                    spawnSparkleBurst(m.mesh.position, 0xec4899, 18);
+                    showDialogue('ইয়েস! কয়েন ম্যাগনেট! ঝপাঝপ পকেটে ঢোকো সব!', 2800);
+                    scene.remove(m.mesh);
+                    magnetPowerups.splice(i, 1);
+                    continue;
+                }
+                if (m.mesh.position.z > 14) {
+                    scene.remove(m.mesh);
+                    magnetPowerups.splice(i, 1);
+                }
+            }
+
+            // Smooth Cinematic Camera Follow + Preset + Mouse Orbit Offset
+            let baseOffset = new THREE.Vector3(state.playerX * 0.55, 4.4, 8.8);
+            let lookTarget = new THREE.Vector3(state.playerX * 0.4, 1.7 + state.playerY * 0.25, -12);
+
+            if (state.cameraPreset === 'hero') {
+                baseOffset.set(state.playerX * 0.65, 2.3, 6.2);
+                lookTarget.set(state.playerX * 0.5, 2.1, -14);
+            } else if (state.cameraPreset === 'side') {
+                baseOffset.set(state.playerX + 7.2, 3.8, 5.5);
+                lookTarget.set(state.playerX, 1.8, -6);
+            } else if (state.cameraPreset === 'high') {
+                baseOffset.set(state.playerX * 0.4, 8.2, 12.2);
+                lookTarget.set(state.playerX * 0.3, 1.0, -16);
+            }
+
+            // Apply User Drag Orbit
+            baseOffset.x += Math.sin(state.orbitYaw) * 6.5;
+            baseOffset.y = Math.max(1.5, baseOffset.y + state.orbitPitch * 5);
+
+            camera.position.lerp(baseOffset, dt * 6);
+            camera.lookAt(lookTarget);
+        }
+
+        // ----------------------------------------------------------------------------
+        // 11. BOOTSTRAP ON WINDOW LOAD
+        // ----------------------------------------------------------------------------
+        window.onload = function () {
+            loadProgress();
+            initThree();
+            returnToMenu();
+            animate();
+        };
+    </script>
+</body>
+</html>
+```
